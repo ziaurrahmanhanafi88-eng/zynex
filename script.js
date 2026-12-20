@@ -6,7 +6,6 @@
 // ==========================================
 
 const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
 const supabaseClient = window.supabase.createClient(
@@ -20,10 +19,14 @@ const supabaseClient = window.supabase.createClient(
 
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener("click", event => {
-    const target = document.querySelector(link.getAttribute("href"));
+    const href = link.getAttribute("href");
+    if (!href || href === "#") return;
+
+    const target = document.querySelector(href);
 
     if (target) {
       event.preventDefault();
+
       target.scrollIntoView({
         behavior: "smooth",
         block: "start"
@@ -33,7 +36,38 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 });
 
 // ==========================================
-// 2. LOAD PRODUCTS FROM DATABASE
+// 2. SCROLL REVEAL
+// ==========================================
+
+function initializeReveal() {
+  if (!("IntersectionObserver" in window)) return;
+
+  const elements = document.querySelectorAll(
+    ".product-card, .section-heading, .about, .contact form, .demo-heading, .demo-showcase, .solution-card"
+  );
+
+  const observer = new IntersectionObserver(
+    (entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
+
+  elements.forEach(element => {
+    if (!element.classList.contains("visible")) {
+      element.classList.add("reveal");
+      observer.observe(element);
+    }
+  });
+}
+
+// ==========================================
+// 3. LOAD PRODUCTS FROM SUPABASE
 // ==========================================
 
 async function loadProducts() {
@@ -55,8 +89,7 @@ async function loadProducts() {
     productGrid.innerHTML = "";
 
     if (!products || products.length === 0) {
-      productGrid.innerHTML =
-        "<p>New products are coming soon.</p>";
+      productGrid.innerHTML = "<p>New products are coming soon.</p>";
       return;
     }
 
@@ -64,7 +97,6 @@ async function loadProducts() {
       const card = document.createElement("article");
       card.className = "product-card";
 
-      // Product Image
       if (product.image_url) {
         const image = document.createElement("img");
 
@@ -77,7 +109,6 @@ async function loadProducts() {
         image.style.borderRadius = "12px";
 
         card.appendChild(image);
-
       } else {
         const icon = document.createElement("div");
         icon.className = "product-icon";
@@ -85,24 +116,19 @@ async function loadProducts() {
         card.appendChild(icon);
       }
 
-      // Category
       const category = document.createElement("p");
       category.className = "product-type";
       category.textContent = product.category || "ZYNEX SOFTWARE";
 
-      // Product Name
       const title = document.createElement("h3");
       title.textContent = product.name || "Unnamed Product";
 
-      // Description
       const description = document.createElement("p");
       description.textContent =
-        product.description ||
-        "Discover this ZYNEX software product.";
+        product.description || "Discover this ZYNEX software product.";
 
       card.append(category, title, description);
 
-      // Price
       if (product.price_text) {
         const price = document.createElement("p");
         price.className = "product-price";
@@ -110,23 +136,17 @@ async function loadProducts() {
         card.appendChild(price);
       }
 
-      // Product Details Link
       const link = document.createElement("a");
 
-      if (product.slug) {
-        link.href =
-          "details.html?slug=" +
-          encodeURIComponent(product.slug);
-      } else {
-        link.href = "#contact";
-      }
+      link.href = product.slug
+        ? "details.html?slug=" + encodeURIComponent(product.slug)
+        : "#contact";
 
       link.textContent = product.slug
         ? "View Product Details →"
         : "Request a Demo →";
 
       card.appendChild(link);
-
       productGrid.appendChild(card);
     });
 
@@ -143,7 +163,7 @@ async function loadProducts() {
 }
 
 // ==========================================
-// 3. CONTACT FORM
+// 4. CONTACT FORM
 // ==========================================
 
 const contactForm = document.getElementById("contactForm");
@@ -168,6 +188,10 @@ if (contactForm) {
     const submitButton = contactForm.querySelector(
       'button[type="submit"]'
     );
+
+    const originalButtonText = submitButton
+      ? submitButton.innerHTML
+      : "Send Message";
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -203,59 +227,20 @@ if (contactForm) {
     } finally {
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.textContent = "Send Enquiry";
+        submitButton.innerHTML = originalButtonText;
       }
     }
   });
 }
 
 // ==========================================
-// 4. SCROLL REVEAL
-// ==========================================
-
-function initializeReveal() {
-  if (!("IntersectionObserver" in window)) return;
-
-  const elements = document.querySelectorAll(
-    ".product-card, .section-heading, .about, .contact form"
-  );
-
-  const observer = new IntersectionObserver(
-    (entries, currentObserver) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          currentObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12 }
-  );
-
-  elements.forEach(element => {
-    if (!element.classList.contains("visible")) {
-      element.classList.add("reveal");
-      observer.observe(element);
-    }
-  });
-}
-
-// ==========================================
-// 5. CURRENT YEAR
-// ==========================================
-
-const yearElement = document.getElementById("currentYear");
-
-if (yearElement) {
-  yearElement.textContent = new Date().getFullYear();
-}
-
-// ==========================================
-// 6. LOAD WEBSITE LOGO FROM SUPABASE
+// 5. LOAD WEBSITE LOGO
 // ==========================================
 
 async function loadWebsiteLogo() {
   const logoElements = document.querySelectorAll(".logo");
+
+  if (!logoElements.length) return;
 
   try {
     const { data, error } = await supabaseClient
@@ -267,33 +252,26 @@ async function loadWebsiteLogo() {
     if (error) throw error;
 
     if (!data || !data.logo_url) {
-      console.log("No custom ZYNEX logo uploaded yet.");
+      console.log("Default ZYNEX logo is active.");
       return;
     }
 
     logoElements.forEach(logo => {
-      const originalContent = logo.innerHTML;
       const image = document.createElement("img");
 
       image.src = data.logo_url;
       image.alt = "ZYNEX Software Logo";
       image.className = "site-logo-image";
 
-      image.style.height = "48px";
-      image.style.width = "auto";
-      image.style.maxWidth = "190px";
-      image.style.objectFit = "contain";
-      image.style.display = "block";
-
       image.onerror = () => {
-        logo.innerHTML = originalContent;
-        console.error("ZYNEX logo could not be loaded.");
+        image.remove();
+        console.error("Custom ZYNEX logo could not be loaded.");
       };
 
       logo.replaceChildren(image);
     });
 
-    console.log("ZYNEX website logo loaded successfully.");
+    console.log("Custom ZYNEX logo loaded.");
 
   } catch (error) {
     console.error("Website logo loading error:", error);
@@ -301,41 +279,54 @@ async function loadWebsiteLogo() {
 }
 
 // ==========================================
-// 7. START ZYNEX PLATFORM
+// 6. DEMO DESKTOP / MOBILE SWITCHER
 // ==========================================
-
-initializeReveal();
-loadProducts();
-loadWebsiteLogo();
-
-console.log("ZYNEX Software Platform initialized.");
-
-
-
-/* ==========================================
-   ZYNEX DEMO DEVICE SWITCHER
-========================================== */
 
 function initializeDemoSwitcher() {
   const device = document.getElementById("demoDevice");
   const buttons = document.querySelectorAll("[data-demo-mode]");
 
-  if (!device || !buttons.length) return;
+  if (!device || !buttons.length) {
+    console.warn("Demo device or mode buttons not found.");
+    return;
+  }
 
   buttons.forEach(button => {
     button.addEventListener("click", () => {
       const mode = button.dataset.demoMode;
 
+      if (mode !== "desktop" && mode !== "mobile") return;
+
       device.classList.remove("desktop-device", "mobile-device");
-      device.classList.add(
-        mode === "mobile" ? "mobile-device" : "desktop-device"
-      );
+      device.classList.add(mode + "-device");
 
       buttons.forEach(item => {
-        item.classList.toggle("active", item === button);
+        const active = item === button;
+
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", String(active));
       });
     });
   });
 }
 
+// ==========================================
+// 7. CURRENT YEAR
+// ==========================================
+
+const yearElement = document.getElementById("currentYear");
+
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
+
+// ==========================================
+// 8. START ZYNEX PLATFORM
+// ==========================================
+
+initializeReveal();
 initializeDemoSwitcher();
+loadProducts();
+loadWebsiteLogo();
+
+console.log("ZYNEX Software Platform initialized.");
