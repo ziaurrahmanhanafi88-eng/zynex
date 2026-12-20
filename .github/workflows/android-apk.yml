@@ -1,5 +1,4 @@
-
-name: HUJRA Android Release AAB
+name: ZYNEX Android Release
 
 on:
   workflow_dispatch:
@@ -8,102 +7,73 @@ on:
       - main
 
 jobs:
-  build-release:
+  build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout HUJRA
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 21
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Create web folder
+      - name: Prepare ZYNEX
         run: |
           mkdir -p www
-          cp index.html www/
-          cp style.css www/
-          cp script.js www/
-          cp google-auth-config.js www/
+          cp index.html style.css script.js www/
+          cp admin.html admin.js www/
+          cp details.html details.css details.js www/
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Add Android platform
-        run: npx cap add android
-
-      - name: Sync Capacitor
-        run: npx cap sync android
-
-      - name: Configure release signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Install Capacitor
         run: |
-          test -n "$KEYSTORE_BASE64"
-          test -n "$KEYSTORE_PASSWORD"
-          test -n "$KEY_ALIAS"
-          test -n "$KEY_PASSWORD"
+          npm init -y
+          npm install @capacitor/core @capacitor/android
+          npm install -D @capacitor/cli
 
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/hujra-upload.jks"
+      - name: Configure Capacitor
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.zynex.software",
+            "appName": "ZYNEX",
+            "webDir": "www"
+          }
+          EOF
 
-          export KEYSTORE_FILE="$RUNNER_TEMP/hujra-upload.jks"
+      - name: Create Android
+        run: |
+          npx cap add android
+          npx cap sync android
 
-          python3 - <<'PY'
-          import os, re
-          from pathlib import Path
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/zynex-release.jks
+          test -s android/app/zynex-release.jks
 
-          p = Path("android/app/build.gradle")
-          s = p.read_text()
-
-          if "signingConfigs" in s:
-              raise SystemExit("Signing configuration already exists; inspect build.gradle before continuing.")
-
-          signing = """
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("KEYSTORE_FILE"))
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-          """
-
-          if not re.search(r'buildTypes\\s*\\{', s):
-              raise SystemExit("Could not find buildTypes in android/app/build.gradle")
-
-          s = re.sub(r'buildTypes\\s*\\{', lambda m: signing + '\\n            ' + m.group(0), s, count=1)
-
-          match = re.search(r'release\\s*\\{', s)
-          if not match:
-              raise SystemExit("Could not find release build type")
-
-          pos = match.end()
-          s = s[:pos] + '\\n                    signingConfig signingConfigs.release' + s[pos:]
-
-          p.write_text(s)
-          PY
-
-      - name: Build signed Release AAB
+      - name: Build APK and AAB
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew assembleDebug bundleRelease
 
-      - name: Upload HUJRA Release AAB
+      - name: Upload ZYNEX Files
         uses: actions/upload-artifact@v4
         with:
-          name: HUJRA-Release-AAB
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
+          name: ZYNEX-ANDROID
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
