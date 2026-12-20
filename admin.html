@@ -4,48 +4,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ZYNEX | Admin Panel</title>
+  <title>ZYNEX | Admin Dashboard</title>
   <link rel="stylesheet" href="style.css">
+
   <style>
     body { min-height: 100vh; }
-    .admin-container {
-      max-width: 850px;
-      margin: 70px auto;
-      padding: 25px;
+
+    .admin-layout {
+      max-width: 1100px;
+      margin: 45px auto;
+      padding: 20px;
     }
-    .admin-box {
+
+    .admin-panel {
       background: #111e33;
       border: 1px solid rgba(255,255,255,.1);
-      border-radius: 18px;
-      padding: 30px;
+      border-radius: 16px;
+      padding: 25px;
+      margin-bottom: 25px;
     }
-    .admin-box h1 { margin-bottom: 12px; }
-    .admin-box p { color: #a3b1c8; margin-bottom: 22px; }
-    .admin-box input {
+
+    .admin-panel h2 {
+      margin-bottom: 20px;
+    }
+
+    .admin-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .admin-form input,
+    .admin-form textarea,
+    .admin-form select {
       width: 100%;
-      padding: 14px;
-      margin: 8px 0 15px;
+      padding: 13px;
       background: #0b1425;
       color: white;
       border: 1px solid rgba(255,255,255,.15);
       border-radius: 8px;
     }
-    .admin-box button {
-      padding: 13px 22px;
-      border: 0;
-      border-radius: 8px;
-      background: linear-gradient(110deg,#2878ff,#23bce8);
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
+
+    .admin-form textarea {
+      min-height: 120px;
+      grid-column: 1 / -1;
     }
-    #adminStatus { margin-top: 18px; }
-    #dashboard { display: none; }
-    .admin-section {
-      margin-top: 25px;
-      padding: 20px;
+
+    .admin-form .full {
+      grid-column: 1 / -1;
+    }
+
+    .admin-form button,
+    .admin-action {
+      padding: 12px 17px;
+      background: #2878ff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .admin-action {
+      margin: 4px;
+    }
+
+    .danger {
+      background: #c9364d;
+    }
+
+    .success {
+      background: #138c68;
+    }
+
+    .product-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+      gap: 18px;
+    }
+
+    .admin-product {
+      padding: 18px;
+      background: #0b1425;
       border: 1px solid rgba(255,255,255,.1);
       border-radius: 12px;
+    }
+
+    .admin-product img {
+      width: 100%;
+      height: 145px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .admin-product p {
+      color: #a3b1c8;
+      font-size: 13px;
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+
+    #imagePreview {
+      display: none;
+      width: 150px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    #adminStatus,
+    #productStatus {
+      margin-top: 15px;
+      color: #23d5e8;
+    }
+
+    #dashboard { display: none; }
+
+    @media(max-width:650px) {
+      .admin-form { grid-template-columns: 1fr; }
+      .admin-form textarea,
+      .admin-form .full { grid-column: auto; }
+      .admin-layout { padding: 12px; }
     }
   </style>
 </head>
@@ -54,49 +134,115 @@
 
 <header class="header">
   <a class="logo" href="index.html">ZYNEX<span>.</span></a>
-  <a class="secondary-btn" href="index.html">Visit Website</a>
+  <a class="secondary-btn" href="index.html">Website</a>
 </header>
 
-<main class="admin-container">
+<main class="admin-layout">
 
-  <section class="admin-box" id="loginSection">
+  <!-- LOGIN -->
+
+  <section class="admin-panel" id="loginSection">
     <h1>ZYNEX Admin Login</h1>
-    <p>Sign in to manage your software platform.</p>
+    <p>Sign in to manage your platform.</p>
 
     <form id="loginForm">
-      <label>Email Address</label>
-      <input type="email" id="adminEmail" required>
+      <input type="email" id="adminEmail"
+        placeholder="Email Address" required>
 
-      <label>Password</label>
-      <input type="password" id="adminPassword" required>
+      <input type="password" id="adminPassword"
+        placeholder="Password" required>
 
-      <button type="submit">Sign In</button>
+      <button type="submit" class="admin-action">
+        Sign In
+      </button>
     </form>
 
     <p id="adminStatus" role="status"></p>
   </section>
 
-  <section class="admin-box" id="dashboard">
-    <h1>Admin Dashboard</h1>
-    <p>Welcome to ZYNEX Software Platform Management.</p>
 
-    <div class="admin-section">
-      <h2>Products</h2>
-      <p>Manage your software products and information.</p>
-      <button id="productsButton">Manage Products</button>
+  <!-- DASHBOARD -->
+
+  <section id="dashboard">
+
+    <div class="admin-panel">
+      <h1>Admin Dashboard</h1>
+      <p>Manage your ZYNEX Software Platform.</p>
+
+      <button id="logoutButton" class="admin-action danger">
+        Sign Out
+      </button>
     </div>
 
-    <div class="admin-section">
+
+    <!-- ADD PRODUCT -->
+
+    <div class="admin-panel">
+
+      <h2 id="formTitle">Add New Product</h2>
+
+      <form id="productForm" class="admin-form">
+
+        <input type="hidden" id="productId">
+
+        <input type="text" id="productName"
+          placeholder="Product Name" required>
+
+        <input type="text" id="productSlug"
+          placeholder="Product Slug (e.g. zynex-hms)" required>
+
+        <input type="text" id="productCategory"
+          placeholder="Category">
+
+        <input type="text" id="productPrice"
+          placeholder="Price (e.g. Contact for pricing)">
+
+        <textarea id="productDescription"
+          placeholder="Product Description" required></textarea>
+
+        <input type="file" id="productImage"
+          accept="image/jpeg,image/png,image/webp">
+
+        <img id="imagePreview" alt="Product preview">
+
+        <select id="productPublished" class="full">
+          <option value="false">Save as Draft</option>
+          <option value="true">Publish Product</option>
+        </select>
+
+        <button type="submit" class="full" id="saveProduct">
+          Save Product
+        </button>
+
+        <button type="button" class="full danger"
+          id="cancelEdit" style="display:none">
+          Cancel Editing
+        </button>
+
+      </form>
+
+      <p id="productStatus" role="status"></p>
+    </div>
+
+
+    <!-- PRODUCT LIST -->
+
+    <div class="admin-panel">
+      <h2>All Products</h2>
+      <div id="productList" class="product-list"></div>
+    </div>
+
+
+    <!-- CUSTOMER INQUIRIES -->
+
+    <div class="admin-panel">
       <h2>Customer Inquiries</h2>
-      <p>View messages submitted by your customers.</p>
-      <button id="inquiriesButton">View Inquiries</button>
+      <button id="inquiriesButton" class="admin-action">
+        Load Inquiries
+      </button>
+      <div id="inquiriesList"></div>
     </div>
 
-    <div class="admin-section">
-      <button id="logoutButton">Sign Out</button>
-    </div>
-
-    <p id="dashboardStatus" role="status"></p>
   </section>
 
 </main>
