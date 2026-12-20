@@ -4,114 +4,411 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="ZYNEX Software - Intelligent software solutions for modern businesses.">
-  <title>ZYNEX | Software Solutions</title>
+
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="ZYNEX Software develops intelligent business and healthcare software solutions.">
+
+  <title>ZYNEX — Intelligent Software Solutions</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
 
 <header class="header">
-  <a class="logo" href="#">ZYNEX<span>.</span></a>
+  <a class="logo" href="#home" aria-label="ZYNEX Home">
+    <span class="logo-symbol">Z</span>
+    <span class="logo-name">ZYNEX<span class="logo-dot">.</span></span>
+  </a>
+
   <nav>
     <a href="#home">Home</a>
     <a href="#products">Products</a>
+    <a href="#solutions">Solutions</a>
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
   </nav>
-  <a class="nav-btn" href="#contact">Request Demo</a>
+
+  <a class="nav-btn" href="#contact">Let's Talk <span>↗</span></a>
 </header>
 
 <main>
+
+  <!-- HERO -->
+
   <section class="hero" id="home">
+
     <div class="hero-content">
-      <p class="eyebrow">INNOVATION · TECHNOLOGY · SOLUTIONS</p>
-      <h1>Powering Your Business<br><span>With Smart Software.</span></h1>
-      <p class="hero-text">
-        We build intelligent software solutions that simplify
-        business operations, improve productivity and support growth.
-      </p>
-      <div class="hero-actions">
-        <a class="primary-btn" href="#products">Explore Products</a>
-        <a class="secondary-btn" href="#contact">Contact Us</a>
+
+      <div class="eyebrow">
+        <span class="status-dot"></span>
+        INDEPENDENT SOFTWARE COMPANY
       </div>
+
+      <h1>
+        Technology that
+        <span>moves business</span>
+        forward.
+      </h1>
+
+      <p class="hero-text">
+        We build intelligent software solutions that help
+        organizations simplify operations, manage information
+        and unlock new possibilities.
+      </p>
+
+      <div class="hero-actions">
+        <a class="primary-btn" href="#products">
+          Explore Our Products <span>↗</span>
+        </a>
+
+        <a class="secondary-btn" href="#about">
+          Discover ZYNEX
+        </a>
+      </div>
+
+      <div class="hero-proof">
+        <div class="proof-item">
+          <strong>01</strong>
+          <span>Innovation</span>
+        </div>
+
+        <div class="proof-line"></div>
+
+        <div class="proof-item">
+          <strong>02</strong>
+          <span>Technology</span>
+        </div>
+
+        <div class="proof-line"></div>
+
+        <div class="proof-item">
+          <strong>03</strong>
+          <span>Solutions</span>
+        </div>
+      </div>
+
     </div>
+
+    <!-- 3D BRAND VISUAL -->
+
     <div class="hero-visual">
+
+      <div class="visual-glow"></div>
+
       <div class="orbit orbit-one"></div>
       <div class="orbit orbit-two"></div>
-      <div class="core">Z</div>
-      <div class="float-card card-one">SYSTEM ONLINE</div>
-      <div class="float-card card-two">SMART SOLUTIONS</div>
+      <div class="orbit orbit-three"></div>
+
+      <div class="visual-platform">
+        <div class="visual-face">
+          <span class="visual-z">Z</span>
+          <span class="visual-brand">ZYNEX</span>
+          <span class="visual-caption">SOFTWARE SYSTEMS</span>
+        </div>
+      </div>
+
+      <div class="float-card card-one">
+        <span class="float-icon">✦</span>
+        <div>
+          <strong>Smart Technology</strong>
+          <small>Built for the future</small>
+        </div>
+      </div>
+
+      <div class="float-card card-two">
+        <span class="float-icon">◈</span>
+        <div>
+          <strong>Digital Solutions</strong>
+          <small>Designed for growth</small>
+        </div>
+      </div>
+
+      <div class="visual-label">EST. INNOVATION</div>
+
     </div>
+
+    <div class="hero-bottom">
+      <span>SCROLL TO EXPLORE</span>
+      <span class="scroll-line"></span>
+      <span>01 / 04</span>
+    </div>
+
   </section>
 
-  <section class="section" id="products">
+
+  <!-- PRODUCTS -->
+
+  <section class="section products-section" id="products">
+
+    <div class="section-topline">
+      <span>01 — OUR ECOSYSTEM</span>
+      <span>SOFTWARE / PRODUCTS</span>
+    </div>
+
     <div class="section-heading">
-      <p class="eyebrow">OUR PRODUCTS</p>
-      <h2>Software Built for Results</h2>
-      <p>Explore the ZYNEX software ecosystem.</p>
+      <div>
+        <p class="eyebrow">BUILT BY ZYNEX</p>
+        <h2>Powerful tools.<br><span>Practical results.</span></h2>
+      </div>
+
+      <p class="heading-description">
+        Purpose-built software designed to make complex
+        operations simpler, faster and more organized.
+      </p>
     </div>
 
     <div class="product-grid" id="productGrid">
+
       <article class="product-card">
-        <div class="product-icon">🏥</div>
-        <p class="product-type">HEALTHCARE</p>
+        <div class="product-icon">✚</div>
+        <p class="product-type">HEALTHCARE TECHNOLOGY</p>
         <h3>Zynex Hospital Management System</h3>
-        <p>Manage hospital operations, patient services, billing, pharmacy, laboratory and financial activities.</p>
-        <a href="#contact">Request a Demo →</a>
+        <p>
+          An integrated system for hospital operations,
+          patient services, billing and management.
+        </p>
+        <a href="#contact">Explore Product ↗</a>
       </article>
 
       <article class="product-card">
-        <div class="product-icon">📊</div>
-        <p class="product-type">BUSINESS</p>
+        <div class="product-icon">▦</div>
+        <p class="product-type">BUSINESS MANAGEMENT</p>
         <h3>Zynex Business System</h3>
-        <p>Organize business records, products, sales, income, expenses and financial reports.</p>
-        <a href="#contact">Request a Demo →</a>
+        <p>
+          Manage products, sales, income, expenses
+          and business records in one organized system.
+        </p>
+        <a href="#contact">Explore Product ↗</a>
       </article>
 
       <article class="product-card">
-        <div class="product-icon">💻</div>
-        <p class="product-type">PLATFORM</p>
+        <div class="product-icon">⌘</div>
+        <p class="product-type">DIGITAL PLATFORM</p>
         <h3>Zynex Software Platform</h3>
-        <p>Discover software products and digital solutions developed by ZYNEX.</p>
-        <a href="#contact">Learn More →</a>
+        <p>
+          Discover the software ecosystem and digital
+          solutions developed under the ZYNEX brand.
+        </p>
+        <a href="#contact">Explore Platform ↗</a>
       </article>
+
     </div>
+
+    <div class="products-footer">
+      <span>SOFTWARE DESIGNED WITH PURPOSE.</span>
+      <span>ZYNEX DIGITAL ECOSYSTEM ↗</span>
+    </div>
+
   </section>
+
+
+  <!-- SOLUTIONS -->
+
+  <section class="section solutions-section" id="solutions">
+
+    <div class="section-topline">
+      <span>02 — WHAT WE DO</span>
+      <span>OUR CAPABILITIES</span>
+    </div>
+
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">OUR SOLUTIONS</p>
+        <h2>Technology with<br><span>a clear purpose.</span></h2>
+      </div>
+
+      <p class="heading-description">
+        We focus on practical technology that addresses
+        real operational challenges.
+      </p>
+    </div>
+
+    <div class="solutions-grid">
+
+      <article class="solution-card">
+        <span class="solution-number">01</span>
+        <div class="solution-icon">◈</div>
+        <h3>Business Software</h3>
+        <p>
+          Tools for managing business activities,
+          records and financial information.
+        </p>
+        <span class="solution-arrow">↗</span>
+      </article>
+
+      <article class="solution-card">
+        <span class="solution-number">02</span>
+        <div class="solution-icon">✚</div>
+        <h3>Healthcare Systems</h3>
+        <p>
+          Digital systems that support hospital
+          workflows and patient service management.
+        </p>
+        <span class="solution-arrow">↗</span>
+      </article>
+
+      <article class="solution-card">
+        <span class="solution-number">03</span>
+        <div class="solution-icon">⌘</div>
+        <h3>Digital Innovation</h3>
+        <p>
+          Modern software experiences built around
+          usability, efficiency and technology.
+        </p>
+        <span class="solution-arrow">↗</span>
+      </article>
+
+    </div>
+
+  </section>
+
+
+  <!-- ABOUT -->
 
   <section class="about section" id="about">
-    <p class="eyebrow">ABOUT ZYNEX</p>
-    <h2>Technology With a Purpose.</h2>
-    <p>
-      ZYNEX develops practical software solutions designed to
-      help organizations manage information, improve workflows
-      and make better business decisions.
-    </p>
-  </section>
 
-  <section class="contact section" id="contact">
-    <div class="section-heading">
-      <p class="eyebrow">GET IN TOUCH</p>
-      <h2>Let's Build Something Better.</h2>
-      <p>Contact us to request a product demonstration.</p>
+    <div class="about-visual">
+      <div class="about-orbit"></div>
+
+      <div class="about-mark">
+        <span>Z</span>
+        <small>THINK DIFFERENTLY.</small>
+      </div>
+
+      <span class="about-side-label">THE ZYNEX VISION</span>
     </div>
 
-    <form id="contactForm">
-      <input id="name" type="text" placeholder="Your Name" required>
-      <input id="email" type="email" placeholder="Email Address" required>
-      <input id="subject" type="text" placeholder="Product / Subject" required>
-      <textarea id="message" placeholder="Your Message" required></textarea>
-      <button type="submit">Send Enquiry</button>
-      <p id="formStatus" role="status"></p>
-    </form>
+    <div class="about-content">
+
+      <p class="eyebrow">03 — ABOUT ZYNEX</p>
+
+      <h2>
+        We turn ideas into
+        <span>useful technology.</span>
+      </h2>
+
+      <p>
+        ZYNEX is a software brand focused on developing
+        practical digital solutions for businesses and
+        organizations.
+      </p>
+
+      <p>
+        Our approach combines technology, thoughtful
+        design and real-world needs to create software
+        that makes everyday work more manageable.
+      </p>
+
+      <a class="primary-btn" href="#contact">
+        Work With Us ↗
+      </a>
+
+    </div>
+
   </section>
+
+
+  <!-- CONTACT -->
+
+  <section class="contact section" id="contact">
+
+    <div class="section-topline">
+      <span>04 — GET IN TOUCH</span>
+      <span>START A CONVERSATION</span>
+    </div>
+
+    <div class="contact-layout">
+
+      <div class="contact-content">
+        <p class="eyebrow">CONTACT ZYNEX</p>
+
+        <h2>
+          Let's build<br>
+          <span>what's next.</span>
+        </h2>
+
+        <p>
+          Interested in our software? Contact us
+          to discuss your needs or request a product demo.
+        </p>
+
+        <div class="contact-note">
+          <span class="status-dot"></span>
+          READY TO DISCUSS YOUR PROJECT
+        </div>
+      </div>
+
+      <form id="contactForm">
+
+        <label for="name">Your Name</label>
+        <input id="name" type="text"
+          placeholder="Enter your name" required>
+
+        <label for="email">Email Address</label>
+        <input id="email" type="email"
+          placeholder="Enter your email" required>
+
+        <label for="subject">Subject</label>
+        <input id="subject" type="text"
+          placeholder="Which product are you interested in?" required>
+
+        <label for="message">Your Message</label>
+        <textarea id="message"
+          placeholder="Tell us about your requirements..."
+          required></textarea>
+
+        <button type="submit">
+          Send Message <span>↗</span>
+        </button>
+
+        <p id="formStatus" role="status"></p>
+
+      </form>
+
+    </div>
+
+  </section>
+
 </main>
 
-<footer>
-  <a class="logo" href="#">ZYNEX<span>.</span></a>
-  <p>© 2026 ZYNEX Software. All rights reserved.</p>
+
+<!-- FOOTER -->
+
+<footer class="footer">
+
+  <div class="footer-main">
+
+    <a class="logo footer-logo" href="#home">
+      <span class="logo-symbol">Z</span>
+      <span class="logo-name">ZYNEX<span class="logo-dot">.</span></span>
+    </a>
+
+    <p>
+      Intelligent software.<br>
+      Practical solutions.
+    </p>
+
+    <a href="#home" class="back-top">BACK TO TOP ↑</a>
+
+  </div>
+
+  <div class="footer-bottom">
+    <span>© <span id="currentYear">2026</span> ZYNEX Software. All rights reserved.</span>
+    <span>INNOVATION · TECHNOLOGY · SOLUTIONS</span>
+  </div>
+
 </footer>
 
+
 <script src="script.js"></script>
+
 </body>
 </html>
