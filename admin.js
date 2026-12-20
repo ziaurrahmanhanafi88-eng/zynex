@@ -70,6 +70,7 @@ async function verifyAdmin() {
   currentUser = data.user;
   showDashboard();
 
+  await loadSiteLogo();
   await loadProducts();
   await loadInquiries();
 }
@@ -106,7 +107,173 @@ $("logoutButton").addEventListener("click", async () => {
   message(adminStatus, "Signed out successfully.", true);
 });
 
-/* ---------- Image preview ---------- */
+/* =====================================
+   WEBSITE LOGO MANAGEMENT
+===================================== */
+
+const logoForm = $("logoForm");
+const siteLogoInput = $("siteLogo");
+const logoPreview = $("logoPreview");
+const logoStatus = $("logoStatus");
+const saveLogoButton = $("saveLogo");
+
+let currentSiteLogo = null;
+
+/* ---------- Logo preview ---------- */
+
+siteLogoInput.addEventListener("change", () => {
+  const file = siteLogoInput.files[0];
+
+  if (!file) return;
+
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowed.includes(file.type) ||
+      file.size > 5 * 1024 * 1024) {
+
+    message(
+      logoStatus,
+      "Choose JPG, PNG or WebP under 5 MB."
+    );
+
+    siteLogoInput.value = "";
+    logoPreview.style.display = "none";
+    return;
+  }
+
+  logoPreview.src = URL.createObjectURL(file);
+  logoPreview.style.display = "block";
+
+  message(logoStatus, "Logo preview ready.", true);
+});
+
+/* ---------- Load current website logo ---------- */
+
+async function loadSiteLogo() {
+  const { data, error } = await db
+    .from("site_settings")
+    .select("logo_url")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    message(logoStatus, error.message);
+    return;
+  }
+
+  currentSiteLogo = data?.logo_url || null;
+
+  if (currentSiteLogo) {
+    logoPreview.src = currentSiteLogo;
+    logoPreview.style.display = "block";
+    message(logoStatus, "Current website logo loaded.", true);
+  } else {
+    logoPreview.style.display = "none";
+    message(logoStatus, "No website logo uploaded yet.", true);
+  }
+}
+
+/* ---------- Upload website logo ---------- */
+
+logoForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    message(logoStatus, "Please sign in as administrator.");
+    return;
+  }
+
+  const file = siteLogoInput.files[0];
+
+  if (!file) {
+    message(logoStatus, "Please select a logo image.");
+    return;
+  }
+
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowed.includes(file.type) ||
+      file.size > 5 * 1024 * 1024) {
+
+    message(logoStatus, "Invalid image. Maximum size is 5 MB.");
+    return;
+  }
+
+  saveLogoButton.disabled = true;
+  saveLogoButton.textContent = "Uploading...";
+
+  try {
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    const filePath =
+      `site-branding/logo-${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await db.storage
+      .from("zynex-products")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicData } = db.storage
+      .from("zynex-products")
+      .getPublicUrl(filePath);
+
+    const logoUrl = publicData.publicUrl;
+
+    const { error: updateError } = await db
+      .from("site_settings")
+      .update({
+        logo_url: logoUrl,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", 1);
+
+    if (updateError) throw updateError;
+
+    currentSiteLogo = logoUrl;
+
+    logoPreview.src = logoUrl;
+    logoPreview.style.display = "block";
+
+    siteLogoInput.value = "";
+
+    message(
+      logoStatus,
+      "Website logo uploaded and saved successfully!",
+      true
+    );
+
+  } catch (error) {
+    console.error("Logo upload error:", error);
+
+    message(
+      logoStatus,
+      error.message || "Logo upload failed."
+    );
+
+  } finally {
+    saveLogoButton.disabled = false;
+    saveLogoButton.textContent = "Upload Website Logo";
+  }
+});
+
+/* =====================================
+   PRODUCT MANAGEMENT
+===================================== */
+
+/* ---------- Product image preview ---------- */
 
 $("productImage").addEventListener("change", () => {
   const file = $("productImage").files[0];
@@ -130,12 +297,13 @@ $("productImage").addEventListener("change", () => {
   preview.style.display = "block";
 });
 
-/* ---------- Upload image ---------- */
+/* ---------- Upload product image ---------- */
 
 async function uploadProductImage(file) {
   if (!file) return currentImageUrl;
 
   const extension = file.name.split(".").pop().toLowerCase();
+
   const filePath =
     `${currentUser.id}/${crypto.randomUUID()}.${extension}`;
 
