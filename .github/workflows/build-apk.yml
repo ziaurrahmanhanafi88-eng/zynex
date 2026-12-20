@@ -2,35 +2,39 @@
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          nl = chr(10)
+          nl = "\n"
 
-          signing = (
-              "    signingConfigs {" + nl +
-              "        release {" + nl +
-              '            storeFile file("zynex-release.jks")' + nl +
-              '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl +
-              '            keyAlias System.getenv("KEY_ALIAS")' + nl +
-              '            keyPassword System.getenv("KEY_PASSWORD")' + nl +
-              "        }" + nl +
-              "    }" + nl
-          )
+          if "signingConfigs {" not in s:
+              signing = (
+                  "    signingConfigs {" + nl
+                  "        release {" + nl
+                  '            storeFile file("zynex-release.jks")' + nl
+                  '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl
+                  '            keyAlias System.getenv("KEY_ALIAS")' + nl
+                  '            keyPassword System.getenv("KEY_PASSWORD")' + nl
+                  "        }" + nl
+                  "    }" + nl
+              )
+              s = s.replace("android {", "android {" + nl + signing, 1)
 
-          s = s.replace("android {", "android {" + nl + signing, 1)
-
-          m = re.search(r'buildTypes\\s*\\{', s)
-          if not m:
+          bt = s.find("buildTypes")
+          if bt == -1:
               raise Exception("buildTypes not found")
 
-          r = re.search(r'release\\s*\\{', s[m.end():])
-          if not r:
-              raise Exception("release build type not found")
+          brace = s.find("{", bt)
+          rel = s.find("release", brace)
+          rel_brace = s.find("{", rel)
 
-          pos = m.end() + r.end()
-          s = s[:pos] + nl + "            signingConfig signingConfigs.release" + s[pos:]
+          if brace == -1 or rel == -1 or rel_brace == -1:
+              raise Exception("Release build type not found")
+
+          if "signingConfig signingConfigs.release" not in s:
+              pos = rel_brace + 1
+              s = s[:pos] + nl + "            signingConfig signingConfigs.release" + s[pos:]
 
           p.write_text(s)
+          print("Release signing configured successfully")
           PY
