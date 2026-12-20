@@ -1,112 +1,36 @@
-
-name: Build ZYNEX Android Release
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      - name: Prepare web files
-        run: |
-          mkdir -p www
-          cp index.html style.css script.js www/
-          cp admin.html admin.js www/
-          cp details.html details.css details.js www/
-
-      - name: Install Capacitor
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/android
-          npm install -D @capacitor/cli
-
-      - name: Configure ZYNEX
-        run: |
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "com.zynex.software",
-            "appName": "ZYNEX",
-            "webDir": "www"
-          }
-          EOF
-
-      - name: Create Android project
-        run: |
-          npx cap add android
-          npx cap sync android
-
-      - name: Decode signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/zynex-release.jks
-          test -s android/app/zynex-release.jks
-
       - name: Configure release signing
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           p = Path("android/app/build.gradle")
           s = p.read_text()
+          nl = chr(10)
 
-          signing = """
-              signingConfigs {
-                  release {
-                      storeFile file("zynex-release.jks")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-          """
+          signing = (
+              "    signingConfigs {" + nl +
+              "        release {" + nl +
+              '            storeFile file("zynex-release.jks")' + nl +
+              '            storePassword System.getenv("KEYSTORE_PASSWORD")' + nl +
+              '            keyAlias System.getenv("KEY_ALIAS")' + nl +
+              '            keyPassword System.getenv("KEY_PASSWORD")' + nl +
+              "        }" + nl +
+              "    }" + nl
+          )
 
-          if "signingConfigs {" not in s:
-              s = s.replace("android {", "android {\\n" + signing, 1)
+          s = s.replace("android {", "android {" + nl + signing, 1)
 
-          if "signingConfig signingConfigs.release" not in s:
-              s = s.replace(
-                  "release {",
-                  "release {\\n            signingConfig signingConfigs.release",
-                  1
-              )
+          m = re.search(r'buildTypes\\s*\\{', s)
+          if not m:
+              raise Exception("buildTypes not found")
+
+          r = re.search(r'release\\s*\\{', s[m.end():])
+          if not r:
+              raise Exception("release build type not found")
+
+          pos = m.end() + r.end()
+          s = s[:pos] + nl + "            signingConfig signingConfigs.release" + s[pos:]
 
           p.write_text(s)
           PY
-
-      - name: Build signed APK and AAB
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease
-
-      - name: Upload Play Store AAB and APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ZYNEX-RELEASE
-          path: |
-            android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/release/app-release.apk
