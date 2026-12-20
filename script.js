@@ -8,43 +8,61 @@
 const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
+if (!window.supabase) {
+  throw new Error("Supabase library could not be loaded.");
+}
+
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
+
 // ==========================================
 // 1. SMOOTH NAVIGATION
 // ==========================================
 
-document.querySelectorAll('a[href^="#"]').forEach(link => {
-  link.addEventListener("click", event => {
-    const href = link.getAttribute("href");
-    if (!href || href === "#") return;
+function initializeNavigation() {
+  document.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener("click", event => {
+      const href = link.getAttribute("href");
 
-    const target = document.querySelector(href);
+      if (!href || href === "#") return;
 
-    if (target) {
-      event.preventDefault();
+      const target = document.querySelector(href);
 
-      target.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-    }
+      if (target) {
+        event.preventDefault();
+
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+
+        if (history.replaceState) {
+          history.replaceState(null, "", href);
+        }
+      }
+    });
   });
-});
+}
+
 
 // ==========================================
 // 2. SCROLL REVEAL
 // ==========================================
 
 function initializeReveal() {
-  if (!("IntersectionObserver" in window)) return;
-
   const elements = document.querySelectorAll(
     ".product-card, .section-heading, .about, .contact form, .demo-heading, .demo-showcase, .solution-card"
   );
+
+  if (!("IntersectionObserver" in window)) {
+    elements.forEach(element => {
+      element.classList.add("visible");
+    });
+    return;
+  }
 
   const observer = new IntersectionObserver(
     (entries, currentObserver) => {
@@ -55,7 +73,9 @@ function initializeReveal() {
         }
       });
     },
-    { threshold: 0.12 }
+    {
+      threshold: 0.12
+    }
   );
 
   elements.forEach(element => {
@@ -65,6 +85,7 @@ function initializeReveal() {
     }
   });
 }
+
 
 // ==========================================
 // 3. LOAD PRODUCTS FROM SUPABASE
@@ -80,16 +101,21 @@ async function loadProducts() {
   try {
     const { data: products, error } = await supabaseClient
       .from("products")
-      .select("id, name, slug, category, description, price_text, image_url")
+      .select(
+        "id, name, slug, category, description, price_text, image_url"
+      )
       .eq("is_published", true)
-      .order("created_at", { ascending: false });
+      .order("created_at", {
+        ascending: false
+      });
 
     if (error) throw error;
 
     productGrid.innerHTML = "";
 
     if (!products || products.length === 0) {
-      productGrid.innerHTML = "<p>New products are coming soon.</p>";
+      productGrid.innerHTML =
+        "<p>New products are coming soon.</p>";
       return;
     }
 
@@ -97,49 +123,74 @@ async function loadProducts() {
       const card = document.createElement("article");
       card.className = "product-card";
 
+      // PRODUCT IMAGE
+
       if (product.image_url) {
         const image = document.createElement("img");
 
         image.src = product.image_url;
         image.alt = product.name || "ZYNEX Product";
         image.loading = "lazy";
+
         image.style.width = "100%";
         image.style.height = "180px";
         image.style.objectFit = "cover";
         image.style.borderRadius = "12px";
 
         card.appendChild(image);
+
       } else {
         const icon = document.createElement("div");
+
         icon.className = "product-icon";
         icon.textContent = "💻";
+
         card.appendChild(icon);
       }
 
+      // PRODUCT CATEGORY
+
       const category = document.createElement("p");
+
       category.className = "product-type";
-      category.textContent = product.category || "ZYNEX SOFTWARE";
+      category.textContent =
+        product.category || "ZYNEX SOFTWARE";
+
+      // PRODUCT TITLE
 
       const title = document.createElement("h3");
-      title.textContent = product.name || "Unnamed Product";
+
+      title.textContent =
+        product.name || "Unnamed Product";
+
+      // PRODUCT DESCRIPTION
 
       const description = document.createElement("p");
+
       description.textContent =
-        product.description || "Discover this ZYNEX software product.";
+        product.description ||
+        "Discover this ZYNEX software product.";
 
       card.append(category, title, description);
 
+      // PRODUCT PRICE
+
       if (product.price_text) {
         const price = document.createElement("p");
+
         price.className = "product-price";
         price.textContent = product.price_text;
+
         card.appendChild(price);
       }
+
+      // PRODUCT DETAILS LINK
 
       const link = document.createElement("a");
 
       link.href = product.slug
-        ? "details.html?slug=" + encodeURIComponent(product.slug)
+        ? "details.html?slug=" +
+          encodeURIComponent(product.slug)
         : "#contact";
 
       link.textContent = product.slug
@@ -147,12 +198,16 @@ async function loadProducts() {
         : "Request a Demo →";
 
       card.appendChild(link);
+
       productGrid.appendChild(card);
     });
 
     initializeReveal();
 
-    console.log("ZYNEX products loaded:", products.length);
+    console.log(
+      "ZYNEX products loaded:",
+      products.length
+    );
 
   } catch (error) {
     console.error("Product loading error:", error);
@@ -162,14 +217,17 @@ async function loadProducts() {
   }
 }
 
+
 // ==========================================
 // 4. CONTACT FORM
 // ==========================================
 
-const contactForm = document.getElementById("contactForm");
-const formStatus = document.getElementById("formStatus");
+function initializeContactForm() {
+  const contactForm = document.getElementById("contactForm");
+  const formStatus = document.getElementById("formStatus");
 
-if (contactForm) {
+  if (!contactForm) return;
+
   contactForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -178,20 +236,30 @@ if (contactForm) {
       return;
     }
 
+    const name = document.getElementById("name");
+    const email = document.getElementById("email");
+    const subject = document.getElementById("subject");
+    const message = document.getElementById("message");
+
+    if (!name || !email || !subject || !message) {
+      console.error("Contact form fields are missing.");
+      return;
+    }
+
     const inquiry = {
-      name: document.getElementById("name").value.trim(),
-      email: document.getElementById("email").value.trim(),
-      subject: document.getElementById("subject").value.trim(),
-      message: document.getElementById("message").value.trim()
+      name: name.value.trim(),
+      email: email.value.trim(),
+      subject: subject.value.trim(),
+      message: message.value.trim()
     };
 
     const submitButton = contactForm.querySelector(
       'button[type="submit"]'
     );
 
-    const originalButtonText = submitButton
+    const originalButtonHTML = submitButton
       ? submitButton.innerHTML
-      : "Send Message";
+      : "";
 
     if (submitButton) {
       submitButton.disabled = true;
@@ -199,7 +267,8 @@ if (contactForm) {
     }
 
     if (formStatus) {
-      formStatus.textContent = "Sending your message...";
+      formStatus.textContent =
+        "Sending your message...";
     }
 
     try {
@@ -227,11 +296,12 @@ if (contactForm) {
     } finally {
       if (submitButton) {
         submitButton.disabled = false;
-        submitButton.innerHTML = originalButtonText;
+        submitButton.innerHTML = originalButtonHTML;
       }
     }
   });
 }
+
 
 // ==========================================
 // 5. LOAD WEBSITE LOGO
@@ -257,6 +327,8 @@ async function loadWebsiteLogo() {
     }
 
     logoElements.forEach(logo => {
+      const originalContent = logo.innerHTML;
+
       const image = document.createElement("img");
 
       image.src = data.logo_url;
@@ -264,8 +336,11 @@ async function loadWebsiteLogo() {
       image.className = "site-logo-image";
 
       image.onerror = () => {
-        image.remove();
-        console.error("Custom ZYNEX logo could not be loaded.");
+        logo.innerHTML = originalContent;
+
+        console.error(
+          "Custom ZYNEX logo could not be loaded."
+        );
       };
 
       logo.replaceChildren(image);
@@ -274,59 +349,162 @@ async function loadWebsiteLogo() {
     console.log("Custom ZYNEX logo loaded.");
 
   } catch (error) {
-    console.error("Website logo loading error:", error);
+    console.error(
+      "Website logo loading error:",
+      error
+    );
   }
 }
 
+
 // ==========================================
-// 6. DEMO DESKTOP / MOBILE SWITCHER
+// 6. DESKTOP / MOBILE DEMO SWITCHER
 // ==========================================
 
 function initializeDemoSwitcher() {
-  const device = document.getElementById("demoDevice");
-  const buttons = document.querySelectorAll("[data-demo-mode]");
+  const desktopDevice = document.getElementById("demoDevice");
 
-  if (!device || !buttons.length) {
-    console.warn("Demo device or mode buttons not found.");
+  const mobileDevice = document.getElementById(
+    "demoMobileDevice"
+  );
+
+  const buttons = document.querySelectorAll(
+    "[data-demo-mode]"
+  );
+
+  if (!desktopDevice || !mobileDevice || !buttons.length) {
+    console.warn(
+      "Demo desktop, mobile or mode buttons not found."
+    );
     return;
   }
 
+  function setDemoMode(mode) {
+    if (mode !== "desktop" && mode !== "mobile") {
+      return;
+    }
+
+    const showDesktop = mode === "desktop";
+
+    // DESKTOP VISIBILITY
+
+    desktopDevice.hidden = !showDesktop;
+
+    desktopDevice.style.setProperty(
+      "display",
+      showDesktop ? "block" : "none",
+      "important"
+    );
+
+    desktopDevice.setAttribute(
+      "aria-hidden",
+      String(!showDesktop)
+    );
+
+    desktopDevice.classList.toggle(
+      "active",
+      showDesktop
+    );
+
+    // MOBILE VISIBILITY
+
+    mobileDevice.hidden = showDesktop;
+
+    mobileDevice.style.setProperty(
+      "display",
+      showDesktop ? "none" : "block",
+      "important"
+    );
+
+    mobileDevice.setAttribute(
+      "aria-hidden",
+      String(showDesktop)
+    );
+
+    mobileDevice.classList.toggle(
+      "active",
+      !showDesktop
+    );
+
+    // BUTTON ACTIVE STATE
+
+    buttons.forEach(button => {
+      const active = button.dataset.demoMode === mode;
+
+      button.classList.toggle("active", active);
+
+      button.setAttribute(
+        "aria-pressed",
+        String(active)
+      );
+    });
+  }
+
+  // INITIAL MODE
+
+  setDemoMode("desktop");
+
+  // BUTTON EVENTS
+
   buttons.forEach(button => {
     button.addEventListener("click", () => {
-      const mode = button.dataset.demoMode;
-
-      if (mode !== "desktop" && mode !== "mobile") return;
-
-      device.classList.remove("desktop-device", "mobile-device");
-      device.classList.add(mode + "-device");
-
-      buttons.forEach(item => {
-        const active = item === button;
-
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-pressed", String(active));
-      });
+      setDemoMode(button.dataset.demoMode);
     });
   });
+
+  console.log("ZYNEX demo switcher initialized.");
 }
+
 
 // ==========================================
 // 7. CURRENT YEAR
 // ==========================================
 
-const yearElement = document.getElementById("currentYear");
+function initializeCurrentYear() {
+  const yearElement = document.getElementById("currentYear");
 
-if (yearElement) {
-  yearElement.textContent = new Date().getFullYear();
+  if (yearElement) {
+    yearElement.textContent =
+      new Date().getFullYear();
+  }
 }
+
 
 // ==========================================
 // 8. START ZYNEX PLATFORM
 // ==========================================
 
-initializeReveal();
-initializeDemoSwitcher();
-loadProducts();
-loadWebsiteLogo();
+function initializeZynex() {
+  initializeNavigation();
 
-console.log("ZYNEX Software Platform initialized.");
+  initializeReveal();
+
+  initializeContactForm();
+
+  initializeDemoSwitcher();
+
+  initializeCurrentYear();
+
+  loadProducts();
+
+  loadWebsiteLogo();
+
+  console.log(
+    "ZYNEX Software Platform initialized."
+  );
+}
+
+
+// ==========================================
+// DOM READY
+// ==========================================
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeZynex,
+    { once: true }
+  );
+} else {
+  initializeZynex();
+}
