@@ -2100,3 +2100,429 @@ textarea:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+
+
+/* ==========================================
+   ZYNEX DEMO — PREMIUM RESPONSIVE UPGRADE
+========================================== */
+
+/* Demo showcase depth */
+.demo-showcase {
+  isolation: isolate;
+  transform-style: preserve-3d;
+  border-color: rgba(55, 190, 255, .28);
+  box-shadow:
+    0 35px 100px rgba(0, 0, 0, .45),
+    0 0 55px rgba(33, 160, 255, .08),
+    inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+.demo-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(120deg, transparent 20%, rgba(33,212,253,.045), transparent 75%);
+}
+
+.demo-toolbar {
+  position: relative;
+  z-index: 5;
+}
+
+.demo-mini-logo {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: demoLogoFloat 4s ease-in-out infinite;
+}
+
+@keyframes demoLogoFloat {
+  0%,100% {
+    transform: translateY(0) rotateY(-8deg);
+  }
+  50% {
+    transform: translateY(-4px) rotateY(8deg);
+  }
+}
+
+/* Desktop demo */
+#demoDevice {
+  width: 100%;
+  max-width: 950px;
+  transform-origin: center center;
+}
+
+#demoDevice .demo-screen {
+  background: #0b1628;
+}
+
+#demoDevice .demo-app-header {
+  min-height: 60px;
+}
+
+#demoDevice .demo-sidebar {
+  background: linear-gradient(180deg,#0b1729,#091321);
+}
+
+#demoDevice .demo-side-item {
+  transition: .25s ease;
+  cursor: default;
+}
+
+#demoDevice .demo-side-item:hover {
+  color: #fff;
+  background: rgba(40,120,255,.16);
+}
+
+#demoDevice .demo-stat {
+  position: relative;
+  overflow: hidden;
+}
+
+#demoDevice .demo-stat::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: rgba(33,212,253,.07);
+  filter: blur(20px);
+}
+
+#demoDevice .demo-chart-card {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+
+/* Mobile device — independent phone interface */
+#demoMobileDevice {
+  width: 270px;
+  max-width: 270px;
+  min-height: 540px;
+  padding: 9px;
+  position: relative;
+  border: 2px solid #60748f;
+  border-radius: 39px;
+  background: linear-gradient(145deg,#263950,#050a13 35%,#111d30);
+  box-shadow:
+    0 35px 75px rgba(0,0,0,.65),
+    0 0 45px rgba(33,180,255,.18),
+    inset 0 0 0 1px rgba(255,255,255,.12);
+  animation: demoMobileFloat 5s ease-in-out infinite;
+  overflow: visible;
+}
+
+#demoMobileDevice .mobile-screen {
+  position: relative;
+  width: 100%;
+  min-height: 518px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 29px;
+  background:
+    radial-gradient(circle at 90% 5%,rgba(33,212,253,.10),transparent 35%),
+    #0b1628;
+}
+
+#demoMobileDevice .mobile-notch {
+  position: absolute;
+  z-index: 10;
+  top: 8px;
+  left: 50%;
+  width: 75px;
+  height: 17px;
+  transform: translateX(-50%);
+  border-radius: 0 0 12px 12px;
+  background: #03070d;
+  box-shadow: 0 2px 5px rgba(0,0,0,.4);
+}
+
+#demoMobileDevice .mobile-app-header {
+  min-height: 67px;
+  padding: 23px 13px 9px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  background: rgba(17,34,56,.95);
+}
+
+#demoMobileDevice .mobile-app-header strong {
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+#demoMobileDevice .mobile-app-header span {
+  color: #35c8f4;
+}
+
+#demoMobileDevice .mobile-dashboard {
+  padding: 18px 13px 65px;
+}
+
+#demoMobileDevice .mobile-welcome {
+  margin-bottom: 17px;
+}
+
+#demoMobileDevice .mobile-welcome small {
+  color: #35c8f4;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+
+#demoMobileDevice .mobile-welcome h3 {
+  margin-top: 6px;
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+#demoMobileDevice .mobile-welcome p {
+  margin-top: 4px;
+  color: #8294ad;
+  font-size: 9px;
+}
+
+#demoMobileDevice .mobile-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+
+#demoMobileDevice .mobile-stat-grid > div {
+  min-width: 0;
+  padding: 12px 10px;
+  border: 1px solid rgba(94,166,233,.16);
+  border-radius: 12px;
+  background: linear-gradient(145deg,#172a43,#0e1a2d);
+  box-shadow: 0 8px 20px rgba(0,0,0,.15);
+  transition: transform .3s,border-color .3s;
+}
+
+#demoMobileDevice .mobile-stat-grid > div:hover {
+  transform: translateY(-3px);
+  border-color: rgba(33,212,253,.5);
+}
+
+#demoMobileDevice .mobile-stat-grid small {
+  display: block;
+  color: #91a2b9;
+  font-size: 8px;
+}
+
+#demoMobileDevice .mobile-stat-grid strong {
+  display: block;
+  margin-top: 7px;
+  color: #fff;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+#demoMobileDevice .mobile-stat-grid span {
+  display: block;
+  margin-top: 4px;
+  color: #35d9a2;
+  font-size: 8px;
+}
+
+#demoMobileDevice .mobile-chart-card {
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid rgba(94,166,233,.15);
+  border-radius: 12px;
+  background: #111f33;
+}
+
+#demoMobileDevice .mobile-chart-card h4 {
+  color: #fff;
+  font-size: 10px;
+}
+
+#demoMobileDevice .mobile-chart-card p {
+  margin-top: 4px;
+  color: #8294ad;
+  font-size: 8px;
+}
+
+#demoMobileDevice .mobile-chart-card .demo-chart {
+  height: 65px;
+  margin-top: 12px;
+  gap: 7px;
+}
+
+#demoMobileDevice .mobile-bottom-nav {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  min-height: 51px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 5px 8px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  background: rgba(12,25,43,.97);
+}
+
+#demoMobileDevice .mobile-bottom-nav span {
+  color: #8194ad;
+  font-size: 8px;
+  text-align: center;
+}
+
+#demoMobileDevice .mobile-bottom-nav .active {
+  color: #35c8f4;
+}
+
+/* Demo switch buttons */
+.demo-mode-switch {
+  border: 1px solid rgba(255,255,255,.07);
+}
+
+.demo-mode {
+  white-space: nowrap;
+}
+
+.demo-mode:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* Smooth switching */
+.demo-device {
+  transition:
+    opacity .35s ease,
+    transform .45s ease,
+    width .45s ease,
+    max-width .45s ease;
+}
+
+.demo-device.hidden {
+  display: none !important;
+}
+
+/* Tablet */
+@media (max-width: 950px) {
+  .demo-showcase {
+    padding: 20px;
+  }
+
+  .demo-stage {
+    padding: 40px 10px;
+  }
+
+  #demoDevice {
+    max-width: 100%;
+  }
+}
+
+/* Phone */
+@media (max-width: 650px) {
+  .demo-showcase {
+    padding: 13px;
+  }
+
+  .demo-toolbar {
+    gap: 14px;
+  }
+
+  .demo-toolbar-brand strong {
+    font-size: 12px;
+  }
+
+  .demo-mode-switch {
+    width: 100%;
+  }
+
+  .demo-mode {
+    flex: 1;
+    padding: 11px 8px;
+    font-size: 11px;
+  }
+
+  .demo-stage {
+    min-height: 570px;
+    padding: 35px 0;
+  }
+
+  #demoDevice {
+    max-width: 100%;
+    animation: none;
+    transform: none;
+  }
+
+  #demoDevice .demo-app-body {
+    grid-template-columns: 75px minmax(0,1fr);
+  }
+
+  #demoDevice .demo-sidebar {
+    padding: 13px 5px;
+  }
+
+  #demoDevice .demo-side-item {
+    padding: 9px 4px;
+    font-size: 8px;
+  }
+
+  #demoDevice .demo-dashboard {
+    padding: 12px 8px;
+  }
+
+  #demoDevice .demo-stat {
+    padding: 9px 7px;
+  }
+
+  #demoDevice .demo-stat strong {
+    font-size: 15px;
+  }
+
+  #demoMobileDevice {
+    width: 260px;
+    max-width: 260px;
+    min-height: 540px;
+  }
+
+  #demoMobileDevice .mobile-screen {
+    min-height: 518px;
+  }
+
+  .demo-caption {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .demo-showcase {
+    padding: 10px;
+  }
+
+  .demo-stage {
+    min-height: 550px;
+  }
+
+  #demoMobileDevice {
+    width: 240px;
+    max-width: 240px;
+  }
+
+  #demoMobileDevice .mobile-screen {
+    min-height: 518px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #demoMobileDevice,
+  .demo-mini-logo {
+    animation: none !important;
+  }
+}
+
