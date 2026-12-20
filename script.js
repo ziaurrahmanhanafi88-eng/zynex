@@ -1,32 +1,16 @@
 
 "use strict";
 
-/* =====================================
-   ZYNEX SOFTWARE PLATFORM
-   Main JavaScript
-===================================== */
+// ZYNEX SUPABASE CONFIGURATION
+const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
+const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
-/* 1. Mobile navigation */
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-const navLinks = document.querySelectorAll(".nav a");
-const navButton = document.querySelector(".nav-btn");
-
-navLinks.forEach((link) => {
-  link.addEventListener("click", () => {
-    navLinks.forEach((item) => item.classList.remove("active"));
-    link.classList.add("active");
-  });
-});
-
-if (navButton) {
-  navButton.addEventListener("click", () => {
-    document.querySelector("#contact")?.scrollIntoView({
-      behavior: "smooth"
-    });
-  });
-}
-
-/* 2. Smooth scrolling */
+// 1. Smooth navigation
 
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
   link.addEventListener("click", (event) => {
@@ -42,17 +26,7 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
   });
 });
 
-/* 3. Product cards interaction */
-
-const productCards = document.querySelectorAll(".product-card");
-
-productCards.forEach((card) => {
-  card.addEventListener("mouseenter", () => {
-    card.style.transition = "transform 0.3s ease";
-  });
-});
-
-/* 4. Contact form */
+// 2. Contact form connected to Supabase
 
 const contactForm = document.getElementById("contactForm");
 const formStatus = document.getElementById("formStatus");
@@ -71,31 +45,64 @@ if (contactForm) {
     const inquiry = {
       name: String(formData.get("name") || "").trim(),
       email: String(formData.get("email") || "").trim(),
-      subject: String(formData.get("subject") || "").trim(),
+      subject: String(formData.get("subject") || "").trim() || null,
       message: String(formData.get("message") || "").trim()
     };
 
-    if (
-      !inquiry.name ||
-      !inquiry.email ||
-      !inquiry.message
-    ) {
-      if (formStatus) {
-        formStatus.textContent = "Please complete all required fields.";
-      }
+    if (!inquiry.name || !inquiry.email || !inquiry.message) {
+      formStatus.textContent = "Please complete the required fields.";
       return;
     }
 
-    if (formStatus) {
-      formStatus.textContent =
-        "Your form is ready. Online submission will be enabled after database setup.";
+    const submitButton = contactForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
     }
 
-    console.log("ZYNEX inquiry prepared:", inquiry);
+    formStatus.textContent = "Sending your message...";
+
+    try {
+      const { error } = await supabaseClient
+        .from("inquiries")
+        .insert([inquiry]);
+
+      if (error) {
+        throw error;
+      }
+
+      formStatus.textContent =
+        "Thank you! Your message has been submitted successfully.";
+
+      contactForm.reset();
+
+    } catch (error) {
+      console.error("ZYNEX inquiry error:", error);
+
+      formStatus.textContent =
+        "Message could not be sent. Please try again later.";
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Message";
+      }
+    }
   });
 }
 
-/* 5. Current year */
+// 3. Product card effects
+
+document.querySelectorAll(".product-card").forEach((card) => {
+  card.addEventListener("mouseenter", () => {
+    card.style.transition = "transform .3s ease";
+  });
+});
+
+// 4. Current year
 
 const yearElement = document.getElementById("currentYear");
 
@@ -103,29 +110,26 @@ if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
 
-/* 6. Scroll reveal */
+// 5. Scroll reveal
 
 const revealElements = document.querySelectorAll(
   ".product-card, .section-heading, .about, .contact form"
 );
 
 if ("IntersectionObserver" in window) {
-  const revealObserver = new IntersectionObserver(
-    (entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12 }
-  );
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("visible");
+        currentObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
 
   revealElements.forEach((element) => {
     element.classList.add("reveal");
-    revealObserver.observe(element);
+    observer.observe(element);
   });
 }
 
-console.log("ZYNEX Software Platform initialized.");
+console.log("ZYNEX Platform connected to Supabase.");
