@@ -69,13 +69,8 @@
       margin: 4px;
     }
 
-    .danger {
-      background: #c9364d;
-    }
-
-    .success {
-      background: #138c68;
-    }
+    .danger { background: #c9364d; }
+    .success { background: #138c68; }
 
     .product-list {
       display: grid;
@@ -113,8 +108,27 @@
       border-radius: 8px;
     }
 
+    #logoPreview {
+      display: none;
+      max-width: 260px;
+      max-height: 130px;
+      object-fit: contain;
+      padding: 12px;
+      background: #071426;
+      border: 1px solid rgba(33,212,253,.25);
+      border-radius: 12px;
+    }
+
+    .logo-help {
+      color: #a3b1c8;
+      font-size: 13px;
+      line-height: 1.7;
+      grid-column: 1 / -1;
+    }
+
     #adminStatus,
-    #productStatus {
+    #productStatus,
+    #logoStatus {
       margin-top: 15px;
       color: #23d5e8;
     }
@@ -123,8 +137,13 @@
 
     @media(max-width:650px) {
       .admin-form { grid-template-columns: 1fr; }
+
       .admin-form textarea,
-      .admin-form .full { grid-column: auto; }
+      .admin-form .full,
+      .logo-help {
+        grid-column: auto;
+      }
+
       .admin-layout { padding: 12px; }
     }
   </style>
@@ -160,7 +179,6 @@
     <p id="adminStatus" role="status"></p>
   </section>
 
-
   <!-- DASHBOARD -->
 
   <section id="dashboard">
@@ -174,11 +192,41 @@
       </button>
     </div>
 
+    <!-- WEBSITE SETTINGS / LOGO -->
+
+    <div class="admin-panel">
+      <h2>Website Settings</h2>
+      <p>Upload or replace your official ZYNEX website logo.</p>
+
+      <form id="logoForm" class="admin-form">
+
+        <p class="logo-help">
+          Supported formats: PNG, JPG and WebP. Maximum size: 5 MB.
+          A transparent PNG logo is recommended.
+        </p>
+
+        <input
+          type="file"
+          id="siteLogo"
+          class="full"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        >
+
+        <img id="logoPreview" alt="ZYNEX logo preview">
+
+        <button type="submit" class="full" id="saveLogo">
+          Upload Website Logo
+        </button>
+
+      </form>
+
+      <p id="logoStatus" role="status"></p>
+    </div>
 
     <!-- ADD PRODUCT -->
 
     <div class="admin-panel">
-
       <h2 id="formTitle">Add New Product</h2>
 
       <form id="productForm" class="admin-form">
@@ -224,14 +272,12 @@
       <p id="productStatus" role="status"></p>
     </div>
 
-
     <!-- PRODUCT LIST -->
 
     <div class="admin-panel">
       <h2>All Products</h2>
       <div id="productList" class="product-list"></div>
     </div>
-
 
     <!-- CUSTOMER INQUIRIES -->
 
