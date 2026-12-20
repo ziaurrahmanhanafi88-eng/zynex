@@ -309,3 +309,33 @@ loadProducts();
 loadWebsiteLogo();
 
 console.log("ZYNEX Software Platform initialized.");
+
+
+
+/* ==========================================
+   ZYNEX DEMO DEVICE SWITCHER
+========================================== */
+
+function initializeDemoSwitcher() {
+  const device = document.getElementById("demoDevice");
+  const buttons = document.querySelectorAll("[data-demo-mode]");
+
+  if (!device || !buttons.length) return;
+
+  buttons.forEach(button => {
+    button.addEventListener("click", () => {
+      const mode = button.dataset.demoMode;
+
+      device.classList.remove("desktop-device", "mobile-device");
+      device.classList.add(
+        mode === "mobile" ? "mobile-device" : "desktop-device"
+      );
+
+      buttons.forEach(item => {
+        item.classList.toggle("active", item === button);
+      });
+    });
+  });
+}
+
+initializeDemoSwitcher();
