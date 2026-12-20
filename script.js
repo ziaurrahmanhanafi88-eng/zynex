@@ -1,8 +1,12 @@
 
 "use strict";
 
+// ==========================================
 // ZYNEX SUPABASE CONFIGURATION
+// ==========================================
+
 const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
 const supabaseClient = window.supabase.createClient(
@@ -10,10 +14,12 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-// 1. Smooth navigation
+// ==========================================
+// 1. SMOOTH NAVIGATION
+// ==========================================
 
-document.querySelectorAll('a[href^="#"]').forEach((link) => {
-  link.addEventListener("click", (event) => {
+document.querySelectorAll('a[href^="#"]').forEach(link => {
+  link.addEventListener("click", event => {
     const target = document.querySelector(link.getAttribute("href"));
 
     if (target) {
@@ -26,13 +32,105 @@ document.querySelectorAll('a[href^="#"]').forEach((link) => {
   });
 });
 
-// 2. Contact form connected to Supabase
+// ==========================================
+// 2. LOAD PRODUCTS FROM SUPABASE
+// ==========================================
+
+async function loadProducts() {
+  const productGrid = document.getElementById("productGrid");
+
+  if (!productGrid) return;
+
+  productGrid.innerHTML = "<p>Loading ZYNEX products...</p>";
+
+  try {
+    const { data: products, error } = await supabaseClient
+      .from("products")
+      .select("id, name, category, description, price_text, image_url")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    productGrid.innerHTML = "";
+
+    if (!products || products.length === 0) {
+      productGrid.innerHTML =
+        "<p>New products are coming soon.</p>";
+      return;
+    }
+
+    products.forEach(product => {
+      const card = document.createElement("article");
+      card.className = "product-card";
+
+      if (product.image_url) {
+        const image = document.createElement("img");
+        image.src = product.image_url;
+        image.alt = product.name || "ZYNEX Product";
+        image.loading = "lazy";
+        image.style.width = "100%";
+        image.style.height = "180px";
+        image.style.objectFit = "cover";
+        card.appendChild(image);
+      } else {
+        const icon = document.createElement("div");
+        icon.className = "product-icon";
+        icon.textContent = "💻";
+        card.appendChild(icon);
+      }
+
+      const category = document.createElement("p");
+      category.className = "product-type";
+      category.textContent = product.category || "ZYNEX SOFTWARE";
+
+      const title = document.createElement("h3");
+      title.textContent = product.name || "Unnamed Product";
+
+      const description = document.createElement("p");
+      description.textContent =
+        product.description || "Discover this ZYNEX software product.";
+
+      card.appendChild(category);
+      card.appendChild(title);
+      card.appendChild(description);
+
+      if (product.price_text) {
+        const price = document.createElement("p");
+        price.className = "product-price";
+        price.textContent = product.price_text;
+        card.appendChild(price);
+      }
+
+      const link = document.createElement("a");
+      link.href = "#contact";
+      link.textContent = "Request a Demo →";
+      card.appendChild(link);
+
+      productGrid.appendChild(card);
+    });
+
+    initializeReveal();
+
+    console.log("ZYNEX products loaded:", products.length);
+
+  } catch (error) {
+    console.error("Product loading error:", error);
+
+    productGrid.innerHTML =
+      "<p>Products could not be loaded. Please try again later.</p>";
+  }
+}
+
+// ==========================================
+// 3. CONTACT FORM
+// ==========================================
 
 const contactForm = document.getElementById("contactForm");
 const formStatus = document.getElementById("formStatus");
 
 if (contactForm) {
-  contactForm.addEventListener("submit", async (event) => {
+  contactForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     if (!contactForm.checkValidity()) {
@@ -40,28 +138,19 @@ if (contactForm) {
       return;
     }
 
-    const formData = new FormData(contactForm);
-
     const inquiry = {
-      name: String(formData.get("name") || "").trim(),
-      email: String(formData.get("email") || "").trim(),
-      subject: String(formData.get("subject") || "").trim() || null,
-      message: String(formData.get("message") || "").trim()
+      name: document.getElementById("name").value.trim(),
+      email: document.getElementById("email").value.trim(),
+      subject: document.getElementById("subject").value.trim(),
+      message: document.getElementById("message").value.trim()
     };
-
-    if (!inquiry.name || !inquiry.email || !inquiry.message) {
-      formStatus.textContent = "Please complete the required fields.";
-      return;
-    }
 
     const submitButton = contactForm.querySelector(
       'button[type="submit"]'
     );
 
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = "Sending...";
-    }
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending...";
 
     formStatus.textContent = "Sending your message...";
 
@@ -70,55 +159,39 @@ if (contactForm) {
         .from("inquiries")
         .insert([inquiry]);
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
       formStatus.textContent =
-        "Thank you! Your message has been submitted successfully.";
+        "Thank you! Your message was sent successfully.";
 
       contactForm.reset();
 
     } catch (error) {
-      console.error("ZYNEX inquiry error:", error);
+      console.error("Contact form error:", error);
 
       formStatus.textContent =
-        "Message could not be sent. Please try again later.";
+        "Message could not be sent. Please try again.";
 
     } finally {
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = "Send Message";
-      }
+      submitButton.disabled = false;
+      submitButton.textContent = "Send Enquiry";
     }
   });
 }
 
-// 3. Product card effects
+// ==========================================
+// 4. SCROLL REVEAL
+// ==========================================
 
-document.querySelectorAll(".product-card").forEach((card) => {
-  card.addEventListener("mouseenter", () => {
-    card.style.transition = "transform .3s ease";
-  });
-});
+function initializeReveal() {
+  if (!("IntersectionObserver" in window)) return;
 
-// 4. Current year
+  const elements = document.querySelectorAll(
+    ".product-card, .section-heading, .about, .contact form"
+  );
 
-const yearElement = document.getElementById("currentYear");
-
-if (yearElement) {
-  yearElement.textContent = new Date().getFullYear();
-}
-
-// 5. Scroll reveal
-
-const revealElements = document.querySelectorAll(
-  ".product-card, .section-heading, .about, .contact form"
-);
-
-if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver((entries, currentObserver) => {
-    entries.forEach((entry) => {
+    entries.forEach(entry => {
       if (entry.isIntersecting) {
         entry.target.classList.add("visible");
         currentObserver.unobserve(entry.target);
@@ -126,10 +199,29 @@ if ("IntersectionObserver" in window) {
     });
   }, { threshold: 0.12 });
 
-  revealElements.forEach((element) => {
-    element.classList.add("reveal");
-    observer.observe(element);
+  elements.forEach(element => {
+    if (!element.classList.contains("visible")) {
+      element.classList.add("reveal");
+      observer.observe(element);
+    }
   });
 }
 
-console.log("ZYNEX Platform connected to Supabase.");
+// ==========================================
+// 5. CURRENT YEAR
+// ==========================================
+
+const yearElement = document.getElementById("currentYear");
+
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
+
+// ==========================================
+// 6. START ZYNEX PLATFORM
+// ==========================================
+
+initializeReveal();
+loadProducts();
+
+console.log("ZYNEX Software Platform initialized.");
