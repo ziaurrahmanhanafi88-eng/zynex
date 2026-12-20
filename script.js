@@ -33,7 +33,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 });
 
 // ==========================================
-// 2. LOAD PRODUCTS FROM SUPABASE
+// 2. LOAD PRODUCTS FROM DATABASE
 // ==========================================
 
 async function loadProducts() {
@@ -46,7 +46,7 @@ async function loadProducts() {
   try {
     const { data: products, error } = await supabaseClient
       .from("products")
-      .select("id, name, category, description, price_text, image_url")
+      .select("id, name, slug, category, description, price_text, image_url")
       .eq("is_published", true)
       .order("created_at", { ascending: false });
 
@@ -64,15 +64,20 @@ async function loadProducts() {
       const card = document.createElement("article");
       card.className = "product-card";
 
+      // Product Image
       if (product.image_url) {
         const image = document.createElement("img");
+
         image.src = product.image_url;
         image.alt = product.name || "ZYNEX Product";
         image.loading = "lazy";
         image.style.width = "100%";
         image.style.height = "180px";
         image.style.objectFit = "cover";
+        image.style.borderRadius = "12px";
+
         card.appendChild(image);
+
       } else {
         const icon = document.createElement("div");
         icon.className = "product-icon";
@@ -80,21 +85,24 @@ async function loadProducts() {
         card.appendChild(icon);
       }
 
+      // Category
       const category = document.createElement("p");
       category.className = "product-type";
       category.textContent = product.category || "ZYNEX SOFTWARE";
 
+      // Product Name
       const title = document.createElement("h3");
       title.textContent = product.name || "Unnamed Product";
 
+      // Description
       const description = document.createElement("p");
       description.textContent =
-        product.description || "Discover this ZYNEX software product.";
+        product.description ||
+        "Discover this ZYNEX software product.";
 
-      card.appendChild(category);
-      card.appendChild(title);
-      card.appendChild(description);
+      card.append(category, title, description);
 
+      // Price
       if (product.price_text) {
         const price = document.createElement("p");
         price.className = "product-price";
@@ -102,9 +110,21 @@ async function loadProducts() {
         card.appendChild(price);
       }
 
+      // Product Details Link
       const link = document.createElement("a");
-      link.href = "#contact";
-      link.textContent = "Request a Demo →";
+
+      if (product.slug) {
+        link.href =
+          "details.html?slug=" +
+          encodeURIComponent(product.slug);
+      } else {
+        link.href = "#contact";
+      }
+
+      link.textContent = product.slug
+        ? "View Product Details →"
+        : "Request a Demo →";
+
       card.appendChild(link);
 
       productGrid.appendChild(card);
@@ -149,10 +169,14 @@ if (contactForm) {
       'button[type="submit"]'
     );
 
-    submitButton.disabled = true;
-    submitButton.textContent = "Sending...";
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
+    }
 
-    formStatus.textContent = "Sending your message...";
+    if (formStatus) {
+      formStatus.textContent = "Sending your message...";
+    }
 
     try {
       const { error } = await supabaseClient
@@ -161,20 +185,26 @@ if (contactForm) {
 
       if (error) throw error;
 
-      formStatus.textContent =
-        "Thank you! Your message was sent successfully.";
+      if (formStatus) {
+        formStatus.textContent =
+          "Thank you! Your message was sent successfully.";
+      }
 
       contactForm.reset();
 
     } catch (error) {
       console.error("Contact form error:", error);
 
-      formStatus.textContent =
-        "Message could not be sent. Please try again.";
+      if (formStatus) {
+        formStatus.textContent =
+          "Message could not be sent. Please try again.";
+      }
 
     } finally {
-      submitButton.disabled = false;
-      submitButton.textContent = "Send Enquiry";
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Send Enquiry";
+      }
     }
   });
 }
@@ -190,14 +220,17 @@ function initializeReveal() {
     ".product-card, .section-heading, .about, .contact form"
   );
 
-  const observer = new IntersectionObserver((entries, currentObserver) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        currentObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.12 });
+  const observer = new IntersectionObserver(
+    (entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12 }
+  );
 
   elements.forEach(element => {
     if (!element.classList.contains("visible")) {
