@@ -251,10 +251,61 @@ if (yearElement) {
 }
 
 // ==========================================
-// 6. START ZYNEX PLATFORM
+// 6. LOAD WEBSITE LOGO FROM SUPABASE
+// ==========================================
+
+async function loadWebsiteLogo() {
+  const logoElements = document.querySelectorAll(".logo");
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("site_settings")
+      .select("logo_url")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data || !data.logo_url) {
+      console.log("No custom ZYNEX logo uploaded yet.");
+      return;
+    }
+
+    logoElements.forEach(logo => {
+      const originalContent = logo.innerHTML;
+      const image = document.createElement("img");
+
+      image.src = data.logo_url;
+      image.alt = "ZYNEX Software Logo";
+      image.className = "site-logo-image";
+
+      image.style.height = "48px";
+      image.style.width = "auto";
+      image.style.maxWidth = "190px";
+      image.style.objectFit = "contain";
+      image.style.display = "block";
+
+      image.onerror = () => {
+        logo.innerHTML = originalContent;
+        console.error("ZYNEX logo could not be loaded.");
+      };
+
+      logo.replaceChildren(image);
+    });
+
+    console.log("ZYNEX website logo loaded successfully.");
+
+  } catch (error) {
+    console.error("Website logo loading error:", error);
+  }
+}
+
+// ==========================================
+// 7. START ZYNEX PLATFORM
 // ==========================================
 
 initializeReveal();
 loadProducts();
+loadWebsiteLogo();
 
 console.log("ZYNEX Software Platform initialized.");
