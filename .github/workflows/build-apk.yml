@@ -1,5 +1,5 @@
 
-name: Build ZYNEX APK
+name: Build ZYNEX Android Release
 
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
 
       - name: Prepare web files
         run: |
-          mkdir www
+          mkdir -p www
           cp index.html style.css script.js www/
           cp admin.html admin.js www/
           cp details.html details.css details.js www/
@@ -54,14 +54,59 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build APK
+      - name: Decode signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/zynex-release.jks
+          test -s android/app/zynex-release.jks
+
+      - name: Configure release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("zynex-release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+
+          if "signingConfigs {" not in s:
+              s = s.replace("android {", "android {\\n" + signing, 1)
+
+          if "signingConfig signingConfigs.release" not in s:
+              s = s.replace(
+                  "release {",
+                  "release {\\n            signingConfig signingConfigs.release",
+                  1
+              )
+
+          p.write_text(s)
+          PY
+
+      - name: Build signed APK and AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease bundleRelease
 
-      - name: Upload ZYNEX APK
+      - name: Upload Play Store AAB and APK
         uses: actions/upload-artifact@v4
         with:
-          name: ZYNEX-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ZYNEX-RELEASE
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
