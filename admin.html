@@ -1,0 +1,108 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZYNEX | Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { min-height: 100vh; }
+    .admin-container {
+      max-width: 850px;
+      margin: 70px auto;
+      padding: 25px;
+    }
+    .admin-box {
+      background: #111e33;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 18px;
+      padding: 30px;
+    }
+    .admin-box h1 { margin-bottom: 12px; }
+    .admin-box p { color: #a3b1c8; margin-bottom: 22px; }
+    .admin-box input {
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0 15px;
+      background: #0b1425;
+      color: white;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 8px;
+    }
+    .admin-box button {
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 8px;
+      background: linear-gradient(110deg,#2878ff,#23bce8);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #adminStatus { margin-top: 18px; }
+    #dashboard { display: none; }
+    .admin-section {
+      margin-top: 25px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="header">
+  <a class="logo" href="index.html">ZYNEX<span>.</span></a>
+  <a class="secondary-btn" href="index.html">Visit Website</a>
+</header>
+
+<main class="admin-container">
+
+  <section class="admin-box" id="loginSection">
+    <h1>ZYNEX Admin Login</h1>
+    <p>Sign in to manage your software platform.</p>
+
+    <form id="loginForm">
+      <label>Email Address</label>
+      <input type="email" id="adminEmail" required>
+
+      <label>Password</label>
+      <input type="password" id="adminPassword" required>
+
+      <button type="submit">Sign In</button>
+    </form>
+
+    <p id="adminStatus" role="status"></p>
+  </section>
+
+  <section class="admin-box" id="dashboard">
+    <h1>Admin Dashboard</h1>
+    <p>Welcome to ZYNEX Software Platform Management.</p>
+
+    <div class="admin-section">
+      <h2>Products</h2>
+      <p>Manage your software products and information.</p>
+      <button id="productsButton">Manage Products</button>
+    </div>
+
+    <div class="admin-section">
+      <h2>Customer Inquiries</h2>
+      <p>View messages submitted by your customers.</p>
+      <button id="inquiriesButton">View Inquiries</button>
+    </div>
+
+    <div class="admin-section">
+      <button id="logoutButton">Sign Out</button>
+    </div>
+
+    <p id="dashboardStatus" role="status"></p>
+  </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin.js"></script>
+
+</body>
+</html>
