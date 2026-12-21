@@ -38,10 +38,7 @@ jobs:
           set -euo pipefail
           mkdir -p www
 
-          test -f index.html || {
-            echo "ERROR: index.html missing"
-            exit 1
-          }
+          test -f index.html
 
           cp index.html www/
 
@@ -58,7 +55,6 @@ jobs:
           done
 
           echo "Web assets prepared."
-          find www -maxdepth 2 -type f
 
       - name: Prepare Capacitor Android
         run: |
@@ -96,6 +92,15 @@ jobs:
           test -s android/app/zynex-release.jks
 
           echo "Keystore decoded successfully."
+          echo "Decoded file size:"
+          wc -c android/app/zynex-release.jks
+
+      - name: Verify Keystore File Hash
+        run: |
+          set -euo pipefail
+
+          echo "GitHub Keystore SHA-256:"
+          sha256sum android/app/zynex-release.jks
 
       - name: Verify Keystore Credentials
         env:
@@ -159,11 +164,10 @@ jobs:
 
               raise ValueError(f"Unclosed {keyword} block")
 
-          android_start, android_open, android_close = find_block(s, "android")
+          _, android_open, android_close = find_block(s, "android")
 
-          # Remove an old signingConfigs block completely.
           try:
-              old_start, old_open, old_close = find_block(
+              old_start, _, old_close = find_block(
                   s, "signingConfigs",
                   android_open, android_close + 1
               )
@@ -171,7 +175,7 @@ jobs:
           except ValueError:
               pass
 
-          android_start, android_open, android_close = find_block(s, "android")
+          _, android_open, android_close = find_block(s, "android")
 
           signing = """
               signingConfigs {
@@ -187,13 +191,13 @@ jobs:
 
           s = s[:android_open + 1] + signing + s[android_open + 1:]
 
-          android_start, android_open, android_close = find_block(s, "android")
+          _, android_open, android_close = find_block(s, "android")
 
-          bt_start, bt_open, bt_close = find_block(
+          _, bt_open, bt_close = find_block(
               s, "buildTypes", android_open, android_close + 1
           )
 
-          rel_start, rel_open, rel_close = find_block(
+          _, rel_open, rel_close = find_block(
               s, "release", bt_open, bt_close + 1
           )
 
@@ -211,7 +215,7 @@ jobs:
 
           p.write_text(s)
 
-          print("Release signing configured with PKCS12.")
+          print("Release signing configured.")
           PY
 
       - name: Build Release APK and AAB
