@@ -1,17 +1,29 @@
 
       - name: Configure Release Signing
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           p = Path("android/app/build.gradle")
-          s = p.read_text()
-          nl = "\n"
+          if not p.exists():
+              raise SystemExit("ERROR: android/app/build.gradle not found")
 
-          def find_block(source, start):
-              opening = source.find("{", start)
-              if opening < 0:
-                  raise Exception("Opening brace not found")
+          s = p.read_text()
+
+          def find_block(source, keyword):
+              match = re.search(r'\b' + re.escape(keyword) + r'\s*\{', source)
+              if not match:
+                  raise ValueError(f"{keyword} block not found")
+
+              opening = source.find("{", match.start())
               depth = 0
               for i in range(opening, len(source)):
                   if source[i] == "{":
@@ -20,44 +32,119 @@
                       depth -= 1
                       if depth == 0:
                           return opening, i
-              raise Exception("Unclosed block")
+              raise ValueError(f"Unclosed {keyword} block")
 
-          android_pos = s.find("android")
-          if android_pos < 0:
-              raise Exception("Android block not found")
+          android_open, android_close = find_block(s, "android")
 
-          android_open, _ = find_block(s, android_pos)
+          signing_code = '''
+              signingConfigs {
+                  release {
+                      storeFile file("zynex-release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          '''
 
-          if "signingConfigs" not in s:
-              lines = [
-                  "    signingConfigs {",
-                  "        release {",
-                  '            storeFile file("zynex-release.jks")',
-                  '            storePassword System.getenv("KEYSTORE_PASSWORD")',
-                  '            keyAlias System.getenv("KEY_ALIAS")',
-                  '            keyPassword System.getenv("KEY_PASSWORD")',
-                  "        }",
-                  "    }"
-              ]
-              signing = nl + nl.join(lines) + nl
-              s = s[:android_open + 1] + signing + s[android_open + 1:]
+          # Remove an existing signingConfigs block, if present.
+          try:
+              old_open, old_close = find_block(s, "signingConfigs")
+              if android_open < old_open < android_close:
+                  s = s[:old_open - len("signingConfigs ")] + s[old_close + 1:]
+                  android_open, android_close = find_block(s, "android")
+          except ValueError:
+              pass
 
-          bt = s.find("buildTypes", android_pos)
-          if bt < 0:
-              raise Exception("buildTypes not found")
+          s = s[:android_open + 1] + signing_code + s[android_open + 1:]
 
-          bt_open, bt_close = find_block(s, bt)
-          rel = s.find("release", bt_open + 1, bt_close)
+          android_open, android_close = find_block(s, "android")
+          bt_open, bt_close = find_block(s[android_open:android_close + 1], "buildTypes")
+          bt_open += android_open
+          bt_close += android_open
 
-          if rel < 0:
-              raise Exception("Release type not found")
+          build_types_content = s[bt_open:bt_close + 1]
+          rel_match = re.search(r'\brelease\s*\{', build_types_content)
 
-          rel_open, rel_close = find_block(s, rel)
+          if not rel_match:
+              raise SystemExit("ERROR: release block not found inside buildTypes")
 
-          if "signingConfig signingConfigs.release" not in s[rel_open:rel_close]:
-              pos = rel_open + 1
-              s = s[:pos] + nl + "            signingConfig signingConfigs.release" + s[pos:]
+          rel_start = bt_open + rel_match.start()
+          rel_open, rel_close = find_block(s, "release") if False else (0, 0)
+
+          brace = s.find("{", rel_start)
+          depth = 0
+          for i in range(brace, len(s)):
+              if s[i] == "{":
+                  depth += 1
+              elif s[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      rel_close = i
+                      break
+          else:
+              raise SystemExit("ERROR: release block is not closed")
+
+          release_body = s[brace + 1:rel_close]
+          release_body = re.sub(
+              r'^\s*signingConfig\s+signingConfigs\.\w+\s*$',
+              '',
+              release_body,
+              flags=re.MULTILINE
+          )
+
+          release_body = '\n            signingConfig signingConfigs.release\n' + release_body
+          s = s[:brace + 1] + release_body + s[rel_close:]
 
           p.write_text(s)
-          print("Signing configured successfully")
+
+          # Verify the signing configuration is inside the correct blocks.
+          android_open, android_close = find_block(s, "android")
+          android_text = s[android_open:android_close + 1]
+
+          sign_open, sign_close = find_block(android_text, "signingConfigs")
+          sign_text = android_text[sign_open:sign_close + 1]
+
+          if "storeFile file(" not in sign_text:
+              raise SystemExit("ERROR: Keystore file configuration missing")
+
+          if "System.getenv" not in sign_text:
+              raise SystemExit("ERROR: Environment variables missing")
+
+          bt_open, bt_close = find_block(android_text, "buildTypes")
+          bt_text = android_text[bt_open:bt_close + 1]
+
+          rel_match = re.search(r'\brelease\s*\{', bt_text)
+          if not rel_match:
+              raise SystemExit("ERROR: Release build type missing")
+
+          rel_open = rel_match.start()
+          brace = bt_text.find("{", rel_open)
+          depth = 0
+          for i in range(brace, len(bt_text)):
+              if bt_text[i] == "{":
+                  depth += 1
+              elif bt_text[i] == "}":
+                  depth -= 1
+                  if depth == 0:
+                      release_text = bt_text[rel_open:i + 1]
+                      break
+          else:
+              raise SystemExit("ERROR: Release block malformed")
+
+          if "signingConfig signingConfigs.release" not in release_text:
+              raise SystemExit("ERROR: Release signing was not configured")
+
+          print("SUCCESS: Release signing configuration verified.")
           PY
+
+          test -f android/app/zynex-release.jks || {
+            echo "ERROR: Keystore file is missing."
+            exit 1
+          }
+
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+
+          echo "SUCCESS: Keystore and signing secrets are available."
