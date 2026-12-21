@@ -1,4 +1,59 @@
 
+name: ZYNEX Android Signed Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Signed ZYNEX APK and AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Prepare Capacitor Android
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Decode ZYNEX Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          mkdir -p android/app
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/zynex-release.jks
+          test -s android/app/zynex-release.jks
+          echo "Keystore decoded successfully."
+
       - name: Configure Release Signing
         shell: bash
         env:
@@ -7,6 +62,11 @@
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
+
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          test -s android/app/zynex-release.jks
 
           python3 - <<'PY'
           from pathlib import Path
@@ -18,25 +78,46 @@
 
           s = p.read_text()
 
-          def find_block(source, keyword):
-              match = re.search(r'\b' + re.escape(keyword) + r'\s*\{', source)
+          def block(source, keyword, start=0, end=None):
+              if end is None:
+                  end = len(source)
+
+              match = re.search(
+                  r'\b' + re.escape(keyword) + r'\s*\{',
+                  source[start:end]
+              )
               if not match:
                   raise ValueError(f"{keyword} block not found")
 
-              opening = source.find("{", match.start())
+              opening = start + source[start:end].find(
+                  "{", match.start()
+              )
+
               depth = 0
-              for i in range(opening, len(source)):
+              for i in range(opening, end):
                   if source[i] == "{":
                       depth += 1
                   elif source[i] == "}":
                       depth -= 1
                       if depth == 0:
                           return opening, i
+
               raise ValueError(f"Unclosed {keyword} block")
 
-          android_open, android_close = find_block(s, "android")
+          a_open, a_close = block(s, "android")
 
-          signing_code = '''
+          # Remove existing signingConfigs block inside android.
+          try:
+              sc_open, sc_close = block(
+                  s, "signingConfigs", a_open, a_close + 1
+              )
+              s = s[:sc_open] + s[sc_close + 1:]
+          except ValueError:
+              pass
+
+          a_open, a_close = block(s, "android")
+
+          signing = """
               signingConfigs {
                   release {
                       storeFile file("zynex-release.jks")
@@ -45,106 +126,105 @@
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-          '''
 
-          # Remove an existing signingConfigs block, if present.
-          try:
-              old_open, old_close = find_block(s, "signingConfigs")
-              if android_open < old_open < android_close:
-                  s = s[:old_open - len("signingConfigs ")] + s[old_close + 1:]
-                  android_open, android_close = find_block(s, "android")
-          except ValueError:
-              pass
+          """
 
-          s = s[:android_open + 1] + signing_code + s[android_open + 1:]
+          s = s[:a_open + 1] + signing + s[a_open + 1:]
 
-          android_open, android_close = find_block(s, "android")
-          bt_open, bt_close = find_block(s[android_open:android_close + 1], "buildTypes")
-          bt_open += android_open
-          bt_close += android_open
-
-          build_types_content = s[bt_open:bt_close + 1]
-          rel_match = re.search(r'\brelease\s*\{', build_types_content)
-
-          if not rel_match:
-              raise SystemExit("ERROR: release block not found inside buildTypes")
-
-          rel_start = bt_open + rel_match.start()
-          rel_open, rel_close = find_block(s, "release") if False else (0, 0)
-
-          brace = s.find("{", rel_start)
-          depth = 0
-          for i in range(brace, len(s)):
-              if s[i] == "{":
-                  depth += 1
-              elif s[i] == "}":
-                  depth -= 1
-                  if depth == 0:
-                      rel_close = i
-                      break
-          else:
-              raise SystemExit("ERROR: release block is not closed")
-
-          release_body = s[brace + 1:rel_close]
-          release_body = re.sub(
-              r'^\s*signingConfig\s+signingConfigs\.\w+\s*$',
-              '',
-              release_body,
-              flags=re.MULTILINE
+          a_open, a_close = block(s, "android")
+          bt_open, bt_close = block(
+              s, "buildTypes", a_open, a_close + 1
           )
 
-          release_body = '\n            signingConfig signingConfigs.release\n' + release_body
-          s = s[:brace + 1] + release_body + s[rel_close:]
+          rel_open, rel_close = block(
+              s, "release", bt_open, bt_close + 1
+          )
+
+          body = s[rel_open + 1:rel_close]
+
+          body = re.sub(
+              r'(?m)^\s*signingConfig\s+signingConfigs\.\w+\s*$',
+              '',
+              body
+          )
+
+          body = "\n                signingConfig signingConfigs.release\n" + body
+
+          s = s[:rel_open + 1] + body + s[rel_close:]
 
           p.write_text(s)
 
-          # Verify the signing configuration is inside the correct blocks.
-          android_open, android_close = find_block(s, "android")
-          android_text = s[android_open:android_close + 1]
+          # Verify the exact release block.
+          a_open, a_close = block(s, "android")
+          bt_open, bt_close = block(s, "buildTypes", a_open, a_close + 1)
+          rel_open, rel_close = block(s, "release", bt_open, bt_close + 1)
 
-          sign_open, sign_close = find_block(android_text, "signingConfigs")
-          sign_text = android_text[sign_open:sign_close + 1]
+          if "signingConfig signingConfigs.release" not in s[rel_open:rel_close]:
+              raise SystemExit("ERROR: Release signing configuration missing")
 
-          if "storeFile file(" not in sign_text:
-              raise SystemExit("ERROR: Keystore file configuration missing")
+          if "zynex-release.jks" not in s:
+              raise SystemExit("ERROR: Keystore configuration missing")
 
-          if "System.getenv" not in sign_text:
-              raise SystemExit("ERROR: Environment variables missing")
-
-          bt_open, bt_close = find_block(android_text, "buildTypes")
-          bt_text = android_text[bt_open:bt_close + 1]
-
-          rel_match = re.search(r'\brelease\s*\{', bt_text)
-          if not rel_match:
-              raise SystemExit("ERROR: Release build type missing")
-
-          rel_open = rel_match.start()
-          brace = bt_text.find("{", rel_open)
-          depth = 0
-          for i in range(brace, len(bt_text)):
-              if bt_text[i] == "{":
-                  depth += 1
-              elif bt_text[i] == "}":
-                  depth -= 1
-                  if depth == 0:
-                      release_text = bt_text[rel_open:i + 1]
-                      break
-          else:
-              raise SystemExit("ERROR: Release block malformed")
-
-          if "signingConfig signingConfigs.release" not in release_text:
-              raise SystemExit("ERROR: Release signing was not configured")
-
-          print("SUCCESS: Release signing configuration verified.")
+          print("Release signing configuration verified.")
           PY
 
-          test -f android/app/zynex-release.jks || {
-            echo "ERROR: Keystore file is missing."
+      - name: Build Release APK and AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon clean assembleRelease bundleRelease
+
+      - name: Verify APK Signature
+        run: |
+          set -euo pipefail
+
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
+            -name apksigner -type f | sort -V | tail -n 1)
+
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+
+          echo "APK signature verified."
+
+      - name: Verify AAB Signature
+        run: |
+          set -euo pipefail
+
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+
+          jarsigner -verify -verbose "$AAB" > aab-verification.txt 2>&1 || {
+            cat aab-verification.txt
             exit 1
           }
 
-          test -n "$KEYSTORE_PASSWORD"
-          test -n "$KEY_ALIAS"
-          test -n "$KEY_PASSWORD"
+          if ! grep -qi "jar verified" aab-verification.txt; then
+            cat aab-verification.txt
+            echo "ERROR: AAB signature verification failed."
+            exit 1
+          fi
 
-          echo "SUCCESS: Keystore and signing secrets are available."
+          echo "AAB signature verified."
+
+      - name: Prepare Release Files
+        run: |
+          set -euo pipefail
+          mkdir -p ZYNEX-ANDROID
+          cp android/app/build/outputs/apk/release/app-release.apk ZYNEX-ANDROID/
+          cp android/app/build/outputs/bundle/release/app-release.aab ZYNEX-ANDROID/
+          cp aab-verification.txt ZYNEX-ANDROID/
+
+      - name: Upload ZYNEX Android Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZYNEX-ANDROID
+          path: ZYNEX-ANDROID/
+          if-no-files-found: error
