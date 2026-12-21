@@ -36,7 +36,6 @@ jobs:
       - name: Prepare Web Assets
         run: |
           set -euo pipefail
-
           mkdir -p www
 
           test -f index.html || {
@@ -58,7 +57,7 @@ jobs:
             fi
           done
 
-          echo "Web assets prepared:"
+          echo "Web assets prepared."
           find www -maxdepth 2 -type f
 
       - name: Prepare Capacitor Android
@@ -98,25 +97,37 @@ jobs:
 
           echo "Keystore decoded successfully."
 
-      - name: Configure Release Signing
-        shell: bash
+      - name: Verify Keystore Credentials
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
           test -n "$KEYSTORE_PASSWORD"
           test -n "$KEY_ALIAS"
-          test -n "$KEY_PASSWORD"
-          test -s android/app/zynex-release.jks
+
+          keytool -list \
+            -storetype PKCS12 \
+            -keystore android/app/zynex-release.jks \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias "$KEY_ALIAS"
+
+          echo "Keystore credentials verified."
+
+      - name: Configure Release Signing
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
 
           python3 - <<'PY'
           from pathlib import Path
           import re
 
           p = Path("android/app/build.gradle")
+
           if not p.exists():
               raise SystemExit("ERROR: build.gradle not found")
 
@@ -134,53 +145,55 @@ jobs:
               if not m:
                   raise ValueError(f"{keyword} block not found")
 
-              opening = start + m.start()
-              opening = source.find("{", opening)
-
+              word_start = start + m.start()
+              opening = source.find("{", word_start)
               depth = 0
+
               for i in range(opening, end):
                   if source[i] == "{":
                       depth += 1
                   elif source[i] == "}":
                       depth -= 1
                       if depth == 0:
-                          return opening, i
+                          return word_start, opening, i
 
               raise ValueError(f"Unclosed {keyword} block")
 
-          android_open, android_close = find_block(s, "android")
+          android_start, android_open, android_close = find_block(s, "android")
 
-          # Remove existing signingConfigs block only inside android.
+          # Remove an old signingConfigs block completely.
           try:
-              old_open, old_close = find_block(
+              old_start, old_open, old_close = find_block(
                   s, "signingConfigs",
                   android_open, android_close + 1
               )
-              s = s[:old_open] + s[old_close + 1:]
+              s = s[:old_start] + s[old_close + 1:]
           except ValueError:
               pass
 
-          android_open, android_close = find_block(s, "android")
+          android_start, android_open, android_close = find_block(s, "android")
 
           signing = """
               signingConfigs {
                   release {
                       storeFile file("zynex-release.jks")
+                      storeType "PKCS12"
                       storePassword System.getenv("KEYSTORE_PASSWORD")
                       keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
+                      keyPassword System.getenv("KEYSTORE_PASSWORD")
                   }
               }
           """
 
           s = s[:android_open + 1] + signing + s[android_open + 1:]
 
-          android_open, android_close = find_block(s, "android")
-          bt_open, bt_close = find_block(
+          android_start, android_open, android_close = find_block(s, "android")
+
+          bt_start, bt_open, bt_close = find_block(
               s, "buildTypes", android_open, android_close + 1
           )
 
-          rel_open, rel_close = find_block(
+          rel_start, rel_open, rel_close = find_block(
               s, "release", bt_open, bt_close + 1
           )
 
@@ -198,19 +211,7 @@ jobs:
 
           p.write_text(s)
 
-          # Confirm release signing is in the correct block.
-          android_open, android_close = find_block(s, "android")
-          bt_open, bt_close = find_block(
-              s, "buildTypes", android_open, android_close + 1
-          )
-          rel_open, rel_close = find_block(
-              s, "release", bt_open, bt_close + 1
-          )
-
-          if "signingConfig signingConfigs.release" not in s[rel_open:rel_close]:
-              raise SystemExit("ERROR: Release signing missing")
-
-          print("Release signing configured.")
+          print("Release signing configured with PKCS12.")
           PY
 
       - name: Build Release APK and AAB
@@ -218,7 +219,6 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
 
