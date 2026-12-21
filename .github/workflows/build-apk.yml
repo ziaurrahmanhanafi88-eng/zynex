@@ -6,16 +6,13 @@ on:
   push:
     branches:
       - main
-    paths:
-      - '**'
-      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build Signed ZYNEX APK and AAB
+    name: Build ZYNEX Android
     runs-on: ubuntu-latest
 
     steps:
@@ -36,11 +33,52 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
+      - name: Prepare Web Assets
+        run: |
+          set -euo pipefail
+
+          mkdir -p www
+
+          test -f index.html || {
+            echo "ERROR: index.html missing"
+            exit 1
+          }
+
+          cp index.html www/
+
+          for file in style.css script.js admin.html admin.js details.html details.css details.js; do
+            if [ -f "$file" ]; then
+              cp "$file" www/
+            fi
+          done
+
+          for dir in assets images css js fonts; do
+            if [ -d "$dir" ]; then
+              cp -r "$dir" www/
+            fi
+          done
+
+          echo "Web assets prepared:"
+          find www -maxdepth 2 -type f
+
       - name: Prepare Capacitor Android
         run: |
+          set -euo pipefail
+
+          if [ ! -f capacitor.config.json ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.zynex.software",
+            "appName": "ZYNEX",
+            "webDir": "www"
+          }
+          EOF
+          fi
+
           if [ ! -d android ]; then
             npx cap add android
           fi
+
           npx cap sync android
 
       - name: Decode ZYNEX Keystore
@@ -48,10 +86,16 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
+
           test -n "$KEYSTORE_BASE64"
+
           mkdir -p android/app
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/zynex-release.jks
+
+          printf '%s' "$KEYSTORE_BASE64" \
+            | base64 --decode > android/app/zynex-release.jks
+
           test -s android/app/zynex-release.jks
+
           echo "Keystore decoded successfully."
 
       - name: Configure Release Signing
@@ -74,24 +118,24 @@ jobs:
 
           p = Path("android/app/build.gradle")
           if not p.exists():
-              raise SystemExit("ERROR: android/app/build.gradle not found")
+              raise SystemExit("ERROR: build.gradle not found")
 
           s = p.read_text()
 
-          def block(source, keyword, start=0, end=None):
+          def find_block(source, keyword, start=0, end=None):
               if end is None:
                   end = len(source)
 
-              match = re.search(
+              m = re.search(
                   r'\b' + re.escape(keyword) + r'\s*\{',
                   source[start:end]
               )
-              if not match:
+
+              if not m:
                   raise ValueError(f"{keyword} block not found")
 
-              opening = start + source[start:end].find(
-                  "{", match.start()
-              )
+              opening = start + m.start()
+              opening = source.find("{", opening)
 
               depth = 0
               for i in range(opening, end):
@@ -104,18 +148,19 @@ jobs:
 
               raise ValueError(f"Unclosed {keyword} block")
 
-          a_open, a_close = block(s, "android")
+          android_open, android_close = find_block(s, "android")
 
-          # Remove existing signingConfigs block inside android.
+          # Remove existing signingConfigs block only inside android.
           try:
-              sc_open, sc_close = block(
-                  s, "signingConfigs", a_open, a_close + 1
+              old_open, old_close = find_block(
+                  s, "signingConfigs",
+                  android_open, android_close + 1
               )
-              s = s[:sc_open] + s[sc_close + 1:]
+              s = s[:old_open] + s[old_close + 1:]
           except ValueError:
               pass
 
-          a_open, a_close = block(s, "android")
+          android_open, android_close = find_block(s, "android")
 
           signing = """
               signingConfigs {
@@ -126,17 +171,16 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-
           """
 
-          s = s[:a_open + 1] + signing + s[a_open + 1:]
+          s = s[:android_open + 1] + signing + s[android_open + 1:]
 
-          a_open, a_close = block(s, "android")
-          bt_open, bt_close = block(
-              s, "buildTypes", a_open, a_close + 1
+          android_open, android_close = find_block(s, "android")
+          bt_open, bt_close = find_block(
+              s, "buildTypes", android_open, android_close + 1
           )
 
-          rel_open, rel_close = block(
+          rel_open, rel_close = find_block(
               s, "release", bt_open, bt_close + 1
           )
 
@@ -154,29 +198,32 @@ jobs:
 
           p.write_text(s)
 
-          # Verify the exact release block.
-          a_open, a_close = block(s, "android")
-          bt_open, bt_close = block(s, "buildTypes", a_open, a_close + 1)
-          rel_open, rel_close = block(s, "release", bt_open, bt_close + 1)
+          # Confirm release signing is in the correct block.
+          android_open, android_close = find_block(s, "android")
+          bt_open, bt_close = find_block(
+              s, "buildTypes", android_open, android_close + 1
+          )
+          rel_open, rel_close = find_block(
+              s, "release", bt_open, bt_close + 1
+          )
 
           if "signingConfig signingConfigs.release" not in s[rel_open:rel_close]:
-              raise SystemExit("ERROR: Release signing configuration missing")
+              raise SystemExit("ERROR: Release signing missing")
 
-          if "zynex-release.jks" not in s:
-              raise SystemExit("ERROR: Keystore configuration missing")
-
-          print("Release signing configuration verified.")
+          print("Release signing configured.")
           PY
 
       - name: Build Release APK and AAB
+        working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        working-directory: android
         run: |
           set -euo pipefail
+
           chmod +x gradlew
+
           ./gradlew --no-daemon clean assembleRelease bundleRelease
 
       - name: Verify APK Signature
@@ -184,12 +231,14 @@ jobs:
           set -euo pipefail
 
           APK="android/app/build/outputs/apk/release/app-release.apk"
+
           test -s "$APK"
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
             -name apksigner -type f | sort -V | tail -n 1)
 
           test -n "$APKSIGNER"
+
           "$APKSIGNER" verify --verbose "$APK"
 
           echo "APK signature verified."
@@ -199,6 +248,7 @@ jobs:
           set -euo pipefail
 
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
+
           test -s "$AAB"
 
           jarsigner -verify -verbose "$AAB" > aab-verification.txt 2>&1 || {
@@ -208,16 +258,17 @@ jobs:
 
           if ! grep -qi "jar verified" aab-verification.txt; then
             cat aab-verification.txt
-            echo "ERROR: AAB signature verification failed."
             exit 1
           fi
 
           echo "AAB signature verified."
 
-      - name: Prepare Release Files
+      - name: Prepare ZYNEX Release
         run: |
           set -euo pipefail
+
           mkdir -p ZYNEX-ANDROID
+
           cp android/app/build/outputs/apk/release/app-release.apk ZYNEX-ANDROID/
           cp android/app/build/outputs/bundle/release/app-release.aab ZYNEX-ANDROID/
           cp aab-verification.txt ZYNEX-ANDROID/
