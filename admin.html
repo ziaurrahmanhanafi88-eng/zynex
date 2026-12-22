@@ -24,9 +24,7 @@
       margin-bottom: 25px;
     }
 
-    .admin-panel h2 {
-      margin-bottom: 20px;
-    }
+    .admin-panel h2 { margin-bottom: 20px; }
 
     .admin-form {
       display: grid;
@@ -50,9 +48,7 @@
       grid-column: 1 / -1;
     }
 
-    .admin-form .full {
-      grid-column: 1 / -1;
-    }
+    .admin-form .full { grid-column: 1 / -1; }
 
     .admin-form button,
     .admin-action {
@@ -65,10 +61,7 @@
       font-weight: bold;
     }
 
-    .admin-action {
-      margin: 4px;
-    }
-
+    .admin-action { margin: 4px; }
     .danger { background: #c9364d; }
     .success { background: #138c68; }
 
@@ -128,7 +121,8 @@
 
     #adminStatus,
     #productStatus,
-    #logoStatus {
+    #logoStatus,
+    #contactStatus {
       margin-top: 15px;
       color: #23d5e8;
     }
@@ -222,6 +216,32 @@
       </form>
 
       <p id="logoStatus" role="status"></p>
+    </div>
+
+    <!-- CONTACT INFORMATION -->
+
+    <div class="admin-panel">
+      <h2>Contact Information</h2>
+      <p>Manage the public contact phone number displayed on your website.</p>
+
+      <form id="contactPhoneForm" class="admin-form">
+
+        <input
+          type="tel"
+          id="contactPhone"
+          class="full"
+          placeholder="+937XXXXXXXX"
+          value="+93798250360"
+          required
+        >
+
+        <button type="submit" class="full" id="saveContactPhone">
+          Save Contact Phone
+        </button>
+
+      </form>
+
+      <p id="contactStatus" role="status"></p>
     </div>
 
     <!-- ADD PRODUCT -->
