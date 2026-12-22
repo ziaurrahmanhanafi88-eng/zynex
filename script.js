@@ -123,8 +123,6 @@ async function loadProducts() {
       const card = document.createElement("article");
       card.className = "product-card";
 
-      // PRODUCT IMAGE
-
       if (product.image_url) {
         const image = document.createElement("img");
 
@@ -148,22 +146,16 @@ async function loadProducts() {
         card.appendChild(icon);
       }
 
-      // PRODUCT CATEGORY
-
       const category = document.createElement("p");
 
       category.className = "product-type";
       category.textContent =
         product.category || "ZYNEX SOFTWARE";
 
-      // PRODUCT TITLE
-
       const title = document.createElement("h3");
 
       title.textContent =
         product.name || "Unnamed Product";
-
-      // PRODUCT DESCRIPTION
 
       const description = document.createElement("p");
 
@@ -173,8 +165,6 @@ async function loadProducts() {
 
       card.append(category, title, description);
 
-      // PRODUCT PRICE
-
       if (product.price_text) {
         const price = document.createElement("p");
 
@@ -183,8 +173,6 @@ async function loadProducts() {
 
         card.appendChild(price);
       }
-
-      // PRODUCT DETAILS LINK
 
       const link = document.createElement("a");
 
@@ -204,10 +192,7 @@ async function loadProducts() {
 
     initializeReveal();
 
-    console.log(
-      "ZYNEX products loaded:",
-      products.length
-    );
+    console.log("ZYNEX products loaded:", products.length);
 
   } catch (error) {
     console.error("Product loading error:", error);
@@ -267,8 +252,7 @@ function initializeContactForm() {
     }
 
     if (formStatus) {
-      formStatus.textContent =
-        "Sending your message...";
+      formStatus.textContent = "Sending your message...";
     }
 
     try {
@@ -349,16 +333,100 @@ async function loadWebsiteLogo() {
     console.log("Custom ZYNEX logo loaded.");
 
   } catch (error) {
-    console.error(
-      "Website logo loading error:",
-      error
-    );
+    console.error("Website logo loading error:", error);
   }
 }
 
 
 // ==========================================
-// 6. DESKTOP / MOBILE DEMO SWITCHER
+// 6. LOAD WHATSAPP CONTACT NUMBERS
+// ==========================================
+
+async function loadContactNumbers() {
+  const container = document.getElementById(
+    "aboutContactNumbers"
+  );
+
+  if (!container) return;
+
+  container.replaceChildren();
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("site_settings")
+      .select("contact_phone")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    const savedNumbers = data?.contact_phone || "";
+
+    const numbers = savedNumbers
+      .split(/\r?\n/)
+      .map(number => number.trim())
+      .filter(Boolean);
+
+    const uniqueNumbers = [...new Set(numbers)];
+
+    if (!uniqueNumbers.length) {
+      console.log("No WhatsApp contact numbers configured.");
+      return;
+    }
+
+    const heading = document.createElement("p");
+    heading.textContent = "CONTACT US ON WHATSAPP";
+    heading.style.marginTop = "22px";
+    heading.style.marginBottom = "12px";
+    heading.style.fontWeight = "700";
+    heading.style.letterSpacing = "1px";
+
+    container.appendChild(heading);
+
+    uniqueNumbers.forEach(number => {
+      // Keep digits only for the WhatsApp URL.
+      const digits = number.replace(/\D/g, "");
+
+      // Reject invalid or incomplete international numbers.
+      if (!digits.startsWith("93") || digits.length < 11 || digits.length > 15) {
+        console.warn("Invalid WhatsApp number skipped:", number);
+        return;
+      }
+
+      const link = document.createElement("a");
+
+      link.href = "https://wa.me/" + digits;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "WhatsApp: " + number;
+      link.setAttribute(
+        "aria-label",
+        "Chat with ZYNEX on WhatsApp: " + number
+      );
+
+      link.style.display = "block";
+      link.style.width = "fit-content";
+      link.style.marginBottom = "10px";
+      link.style.padding = "10px 16px";
+      link.style.border = "1px solid rgba(35,213,232,.35)";
+      link.style.borderRadius = "8px";
+      link.style.color = "#23d5e8";
+      link.style.textDecoration = "none";
+      link.style.fontWeight = "600";
+
+      container.appendChild(link);
+    });
+
+    console.log("WhatsApp contact numbers loaded.");
+
+  } catch (error) {
+    console.error("WhatsApp numbers loading error:", error);
+  }
+}
+
+
+// ==========================================
+// 7. DESKTOP / MOBILE DEMO SWITCHER
 // ==========================================
 
 function initializeDemoSwitcher() {
@@ -386,8 +454,6 @@ function initializeDemoSwitcher() {
 
     const showDesktop = mode === "desktop";
 
-    // DESKTOP VISIBILITY
-
     desktopDevice.hidden = !showDesktop;
 
     desktopDevice.style.setProperty(
@@ -401,12 +467,7 @@ function initializeDemoSwitcher() {
       String(!showDesktop)
     );
 
-    desktopDevice.classList.toggle(
-      "active",
-      showDesktop
-    );
-
-    // MOBILE VISIBILITY
+    desktopDevice.classList.toggle("active", showDesktop);
 
     mobileDevice.hidden = showDesktop;
 
@@ -421,12 +482,7 @@ function initializeDemoSwitcher() {
       String(showDesktop)
     );
 
-    mobileDevice.classList.toggle(
-      "active",
-      !showDesktop
-    );
-
-    // BUTTON ACTIVE STATE
+    mobileDevice.classList.toggle("active", !showDesktop);
 
     buttons.forEach(button => {
       const active = button.dataset.demoMode === mode;
@@ -440,11 +496,7 @@ function initializeDemoSwitcher() {
     });
   }
 
-  // INITIAL MODE
-
   setDemoMode("desktop");
-
-  // BUTTON EVENTS
 
   buttons.forEach(button => {
     button.addEventListener("click", () => {
@@ -457,21 +509,20 @@ function initializeDemoSwitcher() {
 
 
 // ==========================================
-// 7. CURRENT YEAR
+// 8. CURRENT YEAR
 // ==========================================
 
 function initializeCurrentYear() {
   const yearElement = document.getElementById("currentYear");
 
   if (yearElement) {
-    yearElement.textContent =
-      new Date().getFullYear();
+    yearElement.textContent = new Date().getFullYear();
   }
 }
 
 
 // ==========================================
-// 8. START ZYNEX PLATFORM
+// 9. START ZYNEX PLATFORM
 // ==========================================
 
 function initializeZynex() {
@@ -489,9 +540,9 @@ function initializeZynex() {
 
   loadWebsiteLogo();
 
-  console.log(
-    "ZYNEX Software Platform initialized."
-  );
+  loadContactNumbers();
+
+  console.log("ZYNEX Software Platform initialized.");
 }
 
 
