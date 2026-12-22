@@ -8,7 +8,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -54,8 +54,6 @@ jobs:
             fi
           done
 
-          echo "Web assets prepared."
-
       - name: Prepare Capacitor Android
         run: |
           set -euo pipefail
@@ -91,15 +89,12 @@ jobs:
 
           test -s android/app/zynex-release.jks
 
-          echo "Keystore decoded successfully."
-          echo "Decoded file size:"
+          echo "Keystore decoded."
           wc -c android/app/zynex-release.jks
 
-      - name: Verify Keystore File Hash
+      - name: Verify Keystore Hash
         run: |
           set -euo pipefail
-
-          echo "GitHub Keystore SHA-256:"
           sha256sum android/app/zynex-release.jks
 
       - name: Verify Keystore Credentials
@@ -121,9 +116,6 @@ jobs:
           echo "Keystore credentials verified."
 
       - name: Configure Release Signing
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set -euo pipefail
 
@@ -132,9 +124,8 @@ jobs:
           import re
 
           p = Path("android/app/build.gradle")
-
           if not p.exists():
-              raise SystemExit("ERROR: build.gradle not found")
+              raise SystemExit("build.gradle not found")
 
           s = p.read_text()
 
@@ -168,8 +159,7 @@ jobs:
 
           try:
               old_start, _, old_close = find_block(
-                  s, "signingConfigs",
-                  android_open, android_close + 1
+                  s, "signingConfigs", android_open, android_close + 1
               )
               s = s[:old_start] + s[old_close + 1:]
           except ValueError:
@@ -212,7 +202,6 @@ jobs:
           body = "\n                signingConfig signingConfigs.release\n" + body
 
           s = s[:rel_open + 1] + body + s[rel_close:]
-
           p.write_text(s)
 
           print("Release signing configured.")
@@ -225,9 +214,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           set -euo pipefail
-
           chmod +x gradlew
-
           ./gradlew --no-daemon clean assembleRelease bundleRelease
 
       - name: Verify APK Signature
@@ -235,14 +222,12 @@ jobs:
           set -euo pipefail
 
           APK="android/app/build/outputs/apk/release/app-release.apk"
-
           test -s "$APK"
 
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
             -name apksigner -type f | sort -V | tail -n 1)
 
           test -n "$APKSIGNER"
-
           "$APKSIGNER" verify --verbose "$APK"
 
           echo "APK signature verified."
@@ -252,7 +237,6 @@ jobs:
           set -euo pipefail
 
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
-
           test -s "$AAB"
 
           jarsigner -verify -verbose "$AAB" > aab-verification.txt 2>&1 || {
@@ -260,26 +244,33 @@ jobs:
             exit 1
           }
 
-          if ! grep -qi "jar verified" aab-verification.txt; then
+          grep -qi "jar verified" aab-verification.txt || {
             cat aab-verification.txt
             exit 1
-          fi
+          }
 
           echo "AAB signature verified."
 
-      - name: Prepare ZYNEX Release
-        run: |
-          set -euo pipefail
-
-          mkdir -p ZYNEX-ANDROID
-
-          cp android/app/build/outputs/apk/release/app-release.apk ZYNEX-ANDROID/
-          cp android/app/build/outputs/bundle/release/app-release.aab ZYNEX-ANDROID/
-          cp aab-verification.txt ZYNEX-ANDROID/
-
-      - name: Upload ZYNEX Android Release
+      - name: Upload ZYNEX Android Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ZYNEX-ANDROID
-          path: ZYNEX-ANDROID/
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+            aab-verification.txt
           if-no-files-found: error
+
+      - name: Publish Public ZYNEX APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: zynex-v1.${{ github.run_number }}
+          name: ZYNEX Android v1.${{ github.run_number }}
+          body: |
+            Official ZYNEX Android Application.
+            Download the APK below.
+          files: |
+            android/app/build/outputs/apk/release/app-release.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
