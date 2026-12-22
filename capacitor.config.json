@@ -1,6 +1,6 @@
 {
-  "appId": "com.hujra.app",
-  "appName": "HUJRA",
+  "appId": "com.zynex.software",
+  "appName": "ZYNEX",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
