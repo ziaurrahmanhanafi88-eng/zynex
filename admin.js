@@ -30,6 +30,7 @@ let currentImageUrl = null;
 /* ---------- Messages ---------- */
 
 function message(element, text, success = false) {
+  if (!element) return;
   element.textContent = text;
   element.style.color = success ? "#23d5e8" : "#ff7777";
 }
@@ -71,6 +72,7 @@ async function verifyAdmin() {
   showDashboard();
 
   await loadSiteLogo();
+  await loadContactPhones();
   await loadProducts();
   await loadInquiries();
 }
@@ -107,6 +109,7 @@ $("logoutButton").addEventListener("click", async () => {
   message(adminStatus, "Signed out successfully.", true);
 });
 
+
 /* =====================================
    WEBSITE LOGO MANAGEMENT
 ===================================== */
@@ -135,10 +138,7 @@ siteLogoInput.addEventListener("change", () => {
   if (!allowed.includes(file.type) ||
       file.size > 5 * 1024 * 1024) {
 
-    message(
-      logoStatus,
-      "Choose JPG, PNG or WebP under 5 MB."
-    );
+    message(logoStatus, "Choose JPG, PNG or WebP under 5 MB.");
 
     siteLogoInput.value = "";
     logoPreview.style.display = "none";
@@ -243,31 +243,117 @@ logoForm.addEventListener("submit", async (event) => {
     if (updateError) throw updateError;
 
     currentSiteLogo = logoUrl;
-
     logoPreview.src = logoUrl;
     logoPreview.style.display = "block";
-
     siteLogoInput.value = "";
 
-    message(
-      logoStatus,
-      "Website logo uploaded and saved successfully!",
-      true
-    );
+    message(logoStatus, "Website logo uploaded successfully!", true);
 
   } catch (error) {
     console.error("Logo upload error:", error);
-
-    message(
-      logoStatus,
-      error.message || "Logo upload failed."
-    );
+    message(logoStatus, error.message || "Logo upload failed.");
 
   } finally {
     saveLogoButton.disabled = false;
     saveLogoButton.textContent = "Upload Website Logo";
   }
 });
+
+
+/* =====================================
+   CONTACT NUMBERS / WHATSAPP MANAGEMENT
+===================================== */
+
+const contactPhoneForm = $("contactPhoneForm");
+const contactPhonesInput = $("contactPhones");
+const contactStatus = $("contactStatus");
+const saveContactPhoneButton = $("saveContactPhone");
+
+/* ---------- Load contact numbers ---------- */
+
+async function loadContactPhones() {
+  if (!contactPhonesInput) return;
+
+  const { data, error } = await db
+    .from("site_settings")
+    .select("contact_phone")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    message(contactStatus, error.message);
+    return;
+  }
+
+  contactPhonesInput.value =
+    data?.contact_phone || "+93798250360";
+
+  message(contactStatus, "Contact numbers loaded.", true);
+}
+
+/* ---------- Save multiple contact numbers ---------- */
+
+contactPhoneForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentUser) {
+    message(contactStatus, "Administrator login required.");
+    return;
+  }
+
+  const numbers = contactPhonesInput.value
+    .split("\n")
+    .map(number => number.trim())
+    .filter(Boolean);
+
+  if (!numbers.length) {
+    message(contactStatus, "Enter at least one phone number.");
+    return;
+  }
+
+  const valid = numbers.every(number =>
+    /^\+?[0-9\s()-]{7,20}$/.test(number)
+  );
+
+  if (!valid) {
+    message(contactStatus, "One or more phone numbers are invalid.");
+    return;
+  }
+
+  const uniqueNumbers = [...new Set(numbers)];
+
+  saveContactPhoneButton.disabled = true;
+  saveContactPhoneButton.textContent = "Saving...";
+
+  try {
+    const { error } = await db
+      .from("site_settings")
+      .update({
+        contact_phone: uniqueNumbers.join("\n"),
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", 1);
+
+    if (error) throw error;
+
+    contactPhonesInput.value = uniqueNumbers.join("\n");
+
+    message(
+      contactStatus,
+      "Contact numbers saved successfully!",
+      true
+    );
+
+  } catch (error) {
+    console.error("Contact save error:", error);
+    message(contactStatus, error.message || "Could not save numbers.");
+
+  } finally {
+    saveContactPhoneButton.disabled = false;
+    saveContactPhoneButton.textContent = "Save Contact Numbers";
+  }
+});
+
 
 /* =====================================
    PRODUCT MANAGEMENT
