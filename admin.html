@@ -186,7 +186,7 @@
       </button>
     </div>
 
-    <!-- WEBSITE SETTINGS / LOGO -->
+    <!-- WEBSITE LOGO -->
 
     <div class="admin-panel">
       <h2>Website Settings</h2>
@@ -195,7 +195,8 @@
       <form id="logoForm" class="admin-form">
 
         <p class="logo-help">
-          Supported formats: PNG, JPG and WebP. Maximum size: 5 MB.
+          Supported formats: PNG, JPG and WebP.
+          Maximum size: 5 MB.
           A transparent PNG logo is recommended.
         </p>
 
@@ -218,25 +219,34 @@
       <p id="logoStatus" role="status"></p>
     </div>
 
-    <!-- CONTACT INFORMATION -->
+    <!-- MULTIPLE WHATSAPP CONTACT NUMBERS -->
 
     <div class="admin-panel">
-      <h2>Contact Information</h2>
-      <p>Manage the public contact phone number displayed on your website.</p>
+      <h2>WhatsApp Contact Numbers</h2>
+
+      <p>
+        Add multiple contact numbers.
+        Enter one number on each line.
+        Visitors can click a number to open WhatsApp.
+      </p>
 
       <form id="contactPhoneForm" class="admin-form">
 
-        <input
-          type="tel"
-          id="contactPhone"
+        <textarea
+          id="contactPhones"
           class="full"
-          placeholder="+937XXXXXXXX"
-          value="+93798250360"
+          placeholder="+93798250360&#10;+937XXXXXXXX"
           required
-        >
+        ></textarea>
+
+        <p class="logo-help">
+          Example: +93798250360
+          <br>
+          Put each additional number on a new line.
+        </p>
 
         <button type="submit" class="full" id="saveContactPhone">
-          Save Contact Phone
+          Save WhatsApp Numbers
         </button>
 
       </form>
@@ -303,9 +313,11 @@
 
     <div class="admin-panel">
       <h2>Customer Inquiries</h2>
+
       <button id="inquiriesButton" class="admin-action">
         Load Inquiries
       </button>
+
       <div id="inquiriesList"></div>
     </div>
 
