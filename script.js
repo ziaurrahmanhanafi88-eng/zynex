@@ -8,14 +8,16 @@
 const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
 const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
-if (!window.supabase) {
-  throw new Error("Supabase library could not be loaded.");
-}
+let supabaseClient = null;
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+if (window.supabase) {
+  supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+} else {
+  console.warn("Supabase library could not be loaded. Dynamic content is disabled.");
+}
 
 
 // ==========================================
@@ -42,6 +44,8 @@ function initializeNavigation() {
         if (history.replaceState) {
           history.replaceState(null, "", href);
         }
+
+        closeMobileNav();
       }
     });
   });
@@ -49,12 +53,76 @@ function initializeNavigation() {
 
 
 // ==========================================
-// 2. SCROLL REVEAL
+// 2. MOBILE NAVIGATION
+// ==========================================
+
+function closeMobileNav() {
+  const header = document.getElementById("siteHeader");
+  const toggle = document.getElementById("navToggle");
+
+  if (header) header.classList.remove("nav-open");
+  if (toggle) toggle.setAttribute("aria-expanded", "false");
+}
+
+function initializeMobileNav() {
+  const header = document.getElementById("siteHeader");
+  const toggle = document.getElementById("navToggle");
+
+  if (!header || !toggle) return;
+
+  toggle.addEventListener("click", () => {
+    const isOpen = header.classList.toggle("nav-open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.addEventListener("click", event => {
+    if (!header.classList.contains("nav-open")) return;
+    if (header.contains(event.target)) return;
+    closeMobileNav();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMobileNav();
+  });
+}
+
+
+// ==========================================
+// 3. HEADER SCROLL STATE + PROGRESS BAR
+// ==========================================
+
+function initializeScrollUI() {
+  const header = document.getElementById("siteHeader");
+  const progress = document.getElementById("scrollProgress");
+
+  function update() {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+
+    if (header) {
+      header.classList.toggle("scrolled", scrollTop > 30);
+    }
+
+    if (progress) {
+      const height =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = height > 0 ? (scrollTop / height) * 100 : 0;
+      progress.style.width = Math.min(100, Math.max(0, ratio)) + "%";
+    }
+  }
+
+  window.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+}
+
+
+// ==========================================
+// 4. SCROLL REVEAL
 // ==========================================
 
 function initializeReveal() {
   const elements = document.querySelectorAll(
-    ".product-card, .section-heading, .about, .contact form, .demo-heading, .demo-showcase, .solution-card"
+    ".product-card, .section-heading, .about, .contact form, .demo-heading, .demo-showcase, .solution-card, .process-step, .trust-item, .about-value"
   );
 
   if (!("IntersectionObserver" in window)) {
@@ -88,7 +156,60 @@ function initializeReveal() {
 
 
 // ==========================================
-// 3. LOAD PRODUCTS FROM SUPABASE
+// 5. ANIMATED COUNTERS
+// ==========================================
+
+function initializeCounters() {
+  const counters = document.querySelectorAll(".trust-number");
+
+  if (!counters.length) return;
+
+  function animate(element) {
+    const target = parseInt(element.dataset.count || "0", 10);
+    const suffix = element.dataset.suffix || "";
+    const duration = 1400;
+    const start = performance.now();
+
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const value = Math.round(target * eased);
+
+      element.textContent = value + suffix;
+
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        element.textContent = target + suffix;
+      }
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  if (!("IntersectionObserver" in window)) {
+    counters.forEach(animate);
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          animate(entry.target);
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.4 }
+  );
+
+  counters.forEach(counter => observer.observe(counter));
+}
+
+
+// ==========================================
+// 6. LOAD PRODUCTS FROM SUPABASE
 // ==========================================
 
 async function loadProducts() {
@@ -96,7 +217,7 @@ async function loadProducts() {
 
   if (!productGrid) return;
 
-  productGrid.innerHTML = "<p>Loading ZYNEX products...</p>";
+  if (!supabaseClient) return;
 
   try {
     const { data: products, error } = await supabaseClient
@@ -111,13 +232,11 @@ async function loadProducts() {
 
     if (error) throw error;
 
-    productGrid.innerHTML = "";
-
     if (!products || products.length === 0) {
-      productGrid.innerHTML =
-        "<p>New products are coming soon.</p>";
       return;
     }
+
+    productGrid.innerHTML = "";
 
     products.forEach(product => {
       const card = document.createElement("article");
@@ -129,11 +248,6 @@ async function loadProducts() {
         image.src = product.image_url;
         image.alt = product.name || "ZYNEX Product";
         image.loading = "lazy";
-
-        image.style.width = "100%";
-        image.style.height = "180px";
-        image.style.objectFit = "cover";
-        image.style.borderRadius = "12px";
 
         card.appendChild(image);
 
@@ -196,15 +310,12 @@ async function loadProducts() {
 
   } catch (error) {
     console.error("Product loading error:", error);
-
-    productGrid.innerHTML =
-      "<p>Products could not be loaded. Please try again later.</p>";
   }
 }
 
 
 // ==========================================
-// 4. CONTACT FORM
+// 7. CONTACT FORM
 // ==========================================
 
 function initializeContactForm() {
@@ -255,6 +366,18 @@ function initializeContactForm() {
       formStatus.textContent = "Sending your message...";
     }
 
+    if (!supabaseClient) {
+      if (formStatus) {
+        formStatus.textContent =
+          "Message could not be sent right now. Please try again later.";
+      }
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalButtonHTML;
+      }
+      return;
+    }
+
     try {
       const { error } = await supabaseClient
         .from("inquiries")
@@ -288,13 +411,13 @@ function initializeContactForm() {
 
 
 // ==========================================
-// 5. LOAD WEBSITE LOGO
+// 8. LOAD WEBSITE LOGO
 // ==========================================
 
 async function loadWebsiteLogo() {
   const logoElements = document.querySelectorAll(".logo");
 
-  if (!logoElements.length) return;
+  if (!logoElements.length || !supabaseClient) return;
 
   try {
     const { data, error } = await supabaseClient
@@ -339,7 +462,7 @@ async function loadWebsiteLogo() {
 
 
 // ==========================================
-// 6. LOAD WHATSAPP CONTACT NUMBERS
+// 9. LOAD WHATSAPP CONTACT NUMBERS
 // ==========================================
 
 async function loadContactNumbers() {
@@ -347,7 +470,7 @@ async function loadContactNumbers() {
     "aboutContactNumbers"
   );
 
-  if (!container) return;
+  if (!container || !supabaseClient) return;
 
   container.replaceChildren();
 
@@ -426,7 +549,7 @@ async function loadContactNumbers() {
 
 
 // ==========================================
-// 7. DESKTOP / MOBILE DEMO SWITCHER
+// 10. DESKTOP / MOBILE DEMO SWITCHER
 // ==========================================
 
 function initializeDemoSwitcher() {
@@ -441,9 +564,6 @@ function initializeDemoSwitcher() {
   );
 
   if (!desktopDevice || !mobileDevice || !buttons.length) {
-    console.warn(
-      "Demo desktop, mobile or mode buttons not found."
-    );
     return;
   }
 
@@ -509,7 +629,7 @@ function initializeDemoSwitcher() {
 
 
 // ==========================================
-// 8. CURRENT YEAR
+// 11. CURRENT YEAR
 // ==========================================
 
 function initializeCurrentYear() {
@@ -522,13 +642,19 @@ function initializeCurrentYear() {
 
 
 // ==========================================
-// 9. START ZYNEX PLATFORM
+// 12. START ZYNEX PLATFORM
 // ==========================================
 
 function initializeZynex() {
   initializeNavigation();
 
+  initializeMobileNav();
+
+  initializeScrollUI();
+
   initializeReveal();
+
+  initializeCounters();
 
   initializeContactForm();
 
