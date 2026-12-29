@@ -25,7 +25,7 @@ async function loadProductDetails() {
   const slug = params.get("slug");
 
   if (!slug) {
-    showError("No product was selected.");
+    showProductCatalog();
     return;
   }
 
@@ -171,9 +171,116 @@ function showError(message) {
 
   const error = document.createElement("div");
   error.className = "details-error";
-  error.textContent = message;
 
+  const text = document.createElement("p");
+  text.textContent = message;
+
+  const back = document.createElement("a");
+  back.className = "details-demo-btn";
+  back.href = "index.html#products";
+  back.textContent = "Browse All Products";
+
+  error.append(text, back);
   detailsContent.appendChild(error);
+}
+
+// ==========================================
+// PRODUCT CATALOG (when no slug is given)
+// ==========================================
+
+async function showProductCatalog() {
+  detailsContent.innerHTML = "";
+
+  const heading = document.createElement("div");
+  heading.className = "details-catalog-heading";
+
+  const eyebrow = document.createElement("p");
+  eyebrow.className = "details-category";
+  eyebrow.textContent = "ZYNEX SOFTWARE";
+
+  const title = document.createElement("h1");
+  title.className = "details-title";
+  title.textContent = "Our Products";
+
+  const intro = document.createElement("p");
+  intro.className = "details-description";
+  intro.textContent =
+    "Explore the software products developed under the ZYNEX brand.";
+
+  heading.append(eyebrow, title, intro);
+  detailsContent.appendChild(heading);
+
+  const grid = document.createElement("div");
+  grid.className = "details-catalog-grid";
+  detailsContent.appendChild(grid);
+
+  if (!supabaseClient) {
+    grid.innerHTML = "<p>Products are currently unavailable.</p>";
+    return;
+  }
+
+  try {
+    const { data: products, error } = await supabaseClient
+      .from("products")
+      .select("id, name, slug, category, description, price_text, image_url")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!products || products.length === 0) {
+      grid.innerHTML = "<p>New products are coming soon.</p>";
+      return;
+    }
+
+    products.forEach(product => {
+      const card = document.createElement("article");
+      card.className = "details-catalog-card";
+
+      if (product.image_url) {
+        const img = document.createElement("img");
+        img.src = product.image_url;
+        img.alt = product.name || "ZYNEX Product";
+        img.loading = "lazy";
+        card.appendChild(img);
+      }
+
+      const category = document.createElement("p");
+      category.className = "details-category";
+      category.textContent = product.category || "ZYNEX SOFTWARE";
+
+      const name = document.createElement("h3");
+      name.textContent = product.name || "Unnamed Product";
+
+      const desc = document.createElement("p");
+      desc.className = "details-description";
+      desc.textContent =
+        product.description || "Discover this ZYNEX software product.";
+
+      card.append(category, name, desc);
+
+      if (product.price_text) {
+        const price = document.createElement("p");
+        price.className = "details-price";
+        price.textContent = product.price_text;
+        card.appendChild(price);
+      }
+
+      const link = document.createElement("a");
+      link.className = "details-demo-btn";
+      link.href = product.slug
+        ? "details.html?slug=" + encodeURIComponent(product.slug)
+        : "index.html#contact";
+      link.textContent = product.slug ? "View Details" : "Request a Demo";
+
+      card.appendChild(link);
+      grid.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("ZYNEX catalog error:", error);
+    grid.innerHTML = "<p>Products could not be loaded. Please try again later.</p>";
+  }
 }
 
 // ==========================================
