@@ -1,66 +1,98 @@
-# حجره — د نظرونو ټولنیز سایټ
+# ZYNEX — Intelligent Software Solutions
 
-> "هرچا خبره، یوه حجره" — یو ساده، ښکلی او خپلواک ټولنیز ویب پاڼه چې خلک وکولی شي خپل نظر (متن) او عکسونه خپاره کړي، او د بل چا خبرې "خوښې" کړي.
+> Technology that moves business forward.
 
-دا یوه **بشپړه ستاتیک (static) ویب پروژه** ده — هیڅ سرور ته اړتیا نشته، مستقیم د GitHub Pages له لارې خپرېدلی شي.
+ZYNEX is an independent software company building practical digital solutions for
+businesses and healthcare organizations. This repository contains the official
+ZYNEX website — a fast, dependency-free static site deployed on GitHub Pages.
 
-## 📁 فایلونه
+**Live site:** https://ziaurrahmanhanafi88-eng.github.io/zynex/
+
+---
+
+## ✨ What's inside
+
+| Section | Description |
+|---|---|
+| **Hero** | Brand statement, primary calls to action and animated product visual |
+| **Stats strip** | Animated counters highlighting the ZYNEX ecosystem |
+| **Products** | Product cards loaded dynamically from Supabase (with static fallback) |
+| **Solutions** | Core capability areas — business, healthcare, digital innovation |
+| **Process** | Four-step delivery approach: Discover → Design → Build → Support |
+| **Platform preview** | Interactive desktop / mobile preview of the ZYNEX platform |
+| **About** | Vision, values and WhatsApp contact channels |
+| **Contact** | Inquiry form stored in Supabase |
+
+### Premium features
+
+- **Fully responsive** — dedicated mobile navigation, fluid grids, no horizontal overflow
+- **Scroll progress bar** and sticky header state
+- **Scroll-reveal animations** via `IntersectionObserver`
+- **Animated stat counters**
+- **Accessible** — skip link, focus-visible outlines, ARIA labels, reduced-motion support
+- **SEO ready** — meta description, Open Graph and Twitter cards
+- **Product catalog page** — `details.html` lists all published products when no slug is given
+- **Admin dashboard** — `admin.html` for managing products, logo, WhatsApp numbers and inquiries
+
+---
+
+## 📁 Files
 
 ```
-hujra/
-├── index.html              ← اصلي پاڼه (ننوتل + فيډ + پروفایل)
-├── style.css                ← ډیزاین (رنګونه، فونټونه، انیمیشن)
-├── script.js                 ← ټول منطق (حساب جوړول، پوسټ، لایک)
-├── google-auth-config.js     ← ستاسو د جیمیل Client ID دلته کیږدئ
+zynex/
+├── index.html              ← main landing page
+├── style.css               ← design system, layout, animations, responsive rules
+├── premium.css             ← premium components (stats, process, mobile nav)
+├── script.js               ← navigation, reveal, counters, Supabase data, contact form
+├── details.html            ← product details / catalog page
+├── details.css             ← product page styling
+├── details.js              ← product loading and catalog rendering
+├── admin.html              ← admin dashboard (login + content management)
+├── admin.js                ← admin logic (Supabase auth + CRUD)
+├── google-auth-config.js   ← optional Google OAuth client ID
+├── capacitor.config.json   ← Android wrapper configuration
+├── package.json
 └── README.md
 ```
 
-## ▶️ په خپل کمپیوټر کې چلول
+---
 
-هیڅ نصبولو ته اړتیا نشته. یوازې `index.html` فایل په براوزر کې پرانیزئ، یا د اسانتیا لپاره یو کوچنی سرور وچلوئ:
+## ▶️ Run locally
+
+No build step is required.
 
 ```bash
-# که پایتون نصب وي
 python3 -m http.server 5500
-# بیا په براوزر کې: http://localhost:5500
+# then open http://localhost:5500
 ```
 
-## ✅ اوس مهال څه کار کوي
+---
 
-- **بریښنالیک + پټنوم سره حساب جوړول او ننوتل** — په بشپړ ډول کار کوي (د براوزر `localStorage` کې خوندي کیږي).
-- **د نظر (متن) او عکس خپرول** — عکس په اتومات ډول کوچني او فشرده کیږي چې ساحه ونه ډکوي.
-- **لایک (🔥ورین) کول** — هر کارن کولی شي هره خبره خوښه یا بېرته لرې کړي.
-- **زما پاڼه** — یوازې ستاسو خپاره شوي نظرونه ښیي.
+## 🔐 Supabase
 
-## 🔐 د ریښتیني جیمیل (Google) ننوتلو فعالول
+The site reads products, site settings and stores contact inquiries through Supabase.
+The publishable key is safe for client-side use; row-level security policies protect the data.
 
-اوسمهال د "جیمیل سره ننوتل" تڼۍ یوازې هغه وخت ښکاره کیږي/کار کوي چې تاسو خپل ریښتینی Google Client ID ورکړئ (دا د امنیت لپاره اړینه ده — هیڅ عمومي کوډ دا نشي کولی):
+Tables used:
 
-1. لاړ شئ [Google Cloud Console](https://console.cloud.google.com/apis/credentials) ته.
-2. یو نوی project جوړ کړئ.
-3. **Create Credentials → OAuth client ID → Web application** غوره کړئ.
-4. د خپل سایټ اډرس (لکه `https://yourusername.github.io`) د **Authorized JavaScript origins** لاندې ورزیات کړئ.
-5. ستاسو ورکړل شوی Client ID کاپي کړئ او دا په `google-auth-config.js` کې کیږدئ:
-   ```js
-   const GOOGLE_CLIENT_ID = "ستاسو-client-id.apps.googleusercontent.com";
-   ```
-6. پاڼه بیا پورته (reload) کړئ — اوس به ریښتینی د Google تڼۍ ښکاره شي.
+- `products` — `id, name, slug, category, description, price_text, image_url, features, is_published, created_at`
+- `site_settings` — `id, logo_url, contact_phone`
+- `inquiries` — `name, email, subject, message`
 
-## 🚀 ته GitHub خپرول
+---
+
+## 🚀 Deploy
+
+The site is served directly from the `main` branch via **GitHub Pages**.
 
 ```bash
-cd hujra
-git init
 git add .
-git commit -m "حجره — لومړی نسخه"
-git branch -M main
-git remote add origin https://github.com/<ستاسو-یوزرنیم>/hujra.git
-git push -u origin main
+git commit -m "feat: premium ZYNEX website upgrade"
+git push origin main
 ```
 
-بیا د **GitHub Pages** فعالولو لپاره: ریپوزیټری کې `Settings → Pages → Branch: main → Save` کړئ. ستاسو سایټ به دلته وي:
-`https://<ستاسو-یوزرنیم>.github.io/hujra/`
+---
 
-## ⚠️ مهم یادونه
+## 📄 License
 
-دا نسخه ډاټا (کارنان، پوسټونه) یوازې په **هر براوزر کې محلي ډول (localStorage)** خوندي کوي — یعنې که بل چا ستاسو د سایټ لینک په بل کمپیوټر کې پرانیزي، هغه به ستاسو پوسټونه ونه ویني (هرڅوک خپل جلا ډاټابیس لري). که تاسو غواړئ ټول کاروونکي یو ګډ فيډ وویني (ریښتینی ملټي-یوزر ټولنیز سایټ)، بیا به اړتیا وي یوه ریښتیني بیک-اند خدمت (لکه Firebase, Supabase, یا خپل سرور) ورسره وصل کړئ — چې زه هم کولی شم مرسته درسره وکړم که وغواړئ.
+© 2026 ZYNEX Software. All rights reserved.
