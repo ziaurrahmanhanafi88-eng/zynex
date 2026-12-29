@@ -17,11 +17,51 @@
     }
 
     .admin-panel {
-      background: #111e33;
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 16px;
-      padding: 25px;
+      background: linear-gradient(160deg, #101d33, #0a1526);
+      border: 1px solid rgba(120,180,255,.16);
+      border-radius: 18px;
+      padding: 28px;
       margin-bottom: 25px;
+      box-shadow: 0 24px 60px rgba(0,0,0,.35);
+    }
+
+    #loginSection {
+      max-width: 460px;
+      margin: 40px auto;
+    }
+
+    #loginForm {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    #loginForm input {
+      width: 100%;
+      padding: 14px 16px;
+      background: #0b1425;
+      color: #fff;
+      border: 1px solid rgba(120,180,255,.2);
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    #loginForm input:focus {
+      outline: none;
+      border-color: #21d4fd;
+      box-shadow: 0 0 0 3px rgba(33,212,253,.15);
+    }
+
+    #loginForm button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(120deg,#21d4fd,#2878ff);
+      color: #04101c;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
     }
 
     .admin-panel h2 { margin-bottom: 20px; }
