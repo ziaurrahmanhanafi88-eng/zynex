@@ -1,20 +1,153 @@
-
 "use strict";
 
 // ==========================================
-// ZYNEX PRODUCT DETAILS SYSTEM
+// ZYNEX PRODUCT DETAILS SYSTEM — PREMIUM
 // ==========================================
 
 const SUPABASE_URL = "https://bfrluzhuxxsudfcybwks.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_PewlmDXruPH-aT49y8UP_A_sGp39TND";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let supabaseClient = null;
+
+if (window.supabase) {
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} else {
+  console.warn("Supabase library could not be loaded. Dynamic content is disabled.");
+}
 
 const detailsContent = document.getElementById("detailsContent");
+const crumbSep = document.getElementById("crumbSep");
+const crumbCurrent = document.getElementById("crumbCurrent");
+
+// ==========================================
+// UI CHROME (header, progress, mobile nav)
+// ==========================================
+
+function initializeChrome() {
+  const header = document.getElementById("siteHeader");
+  const toggle = document.getElementById("navToggle");
+  const progress = document.getElementById("scrollProgress");
+  const year = document.getElementById("currentYear");
+
+  if (year) year.textContent = new Date().getFullYear();
+
+  if (toggle && header) {
+    toggle.addEventListener("click", () => {
+      const isOpen = header.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      toggle.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && header.classList.contains("nav-open")) {
+        header.classList.remove("nav-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Open menu");
+      }
+    });
+
+    document.addEventListener("click", event => {
+      if (!header.classList.contains("nav-open")) return;
+      if (!header.contains(event.target)) {
+        header.classList.remove("nav-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Open menu");
+      }
+    });
+  }
+
+  const onScroll = () => {
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+
+    if (header) header.classList.toggle("scrolled", scrollTop > 30);
+
+    if (progress) {
+      const height = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = height > 0 ? (scrollTop / height) * 100 : 0;
+      progress.style.width = Math.min(100, Math.max(0, ratio)) + "%";
+    }
+  };
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
+
+// ==========================================
+// REVEAL ANIMATION
+// ==========================================
+
+function observeReveals(root) {
+  const items = (root || document).querySelectorAll(".details-reveal");
+
+  if (!items.length) return;
+
+  if (!("IntersectionObserver" in window)) {
+    items.forEach(item => item.classList.add("is-visible"));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+  );
+
+  items.forEach(item => observer.observe(item));
+}
+
+// ==========================================
+// HELPERS
+// ==========================================
+
+function setBreadcrumb(name) {
+  if (!crumbCurrent || !crumbSep) return;
+
+  if (!name) {
+    crumbCurrent.hidden = true;
+    crumbSep.hidden = true;
+    crumbCurrent.textContent = "";
+    return;
+  }
+
+  crumbCurrent.textContent = name;
+  crumbCurrent.hidden = false;
+  crumbSep.hidden = false;
+}
+
+function parseFeatures(features) {
+  if (typeof features === "string") {
+    try {
+      features = JSON.parse(features);
+    } catch {
+      features = [];
+    }
+  }
+
+  if (!Array.isArray(features)) return [];
+
+  return features
+    .map(feature => {
+      if (typeof feature === "string") return feature;
+      if (feature && typeof feature === "object") {
+        return feature.name || feature.title || "Feature";
+      }
+      return String(feature);
+    })
+    .filter(Boolean);
+}
+
+function createEl(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
 
 // ==========================================
 // LOAD PRODUCT
@@ -26,6 +159,11 @@ async function loadProductDetails() {
 
   if (!slug) {
     showProductCatalog();
+    return;
+  }
+
+  if (!supabaseClient) {
+    showError("Products are currently unavailable. Please try again later.");
     return;
   }
 
@@ -45,6 +183,7 @@ async function loadProductDetails() {
     }
 
     displayProduct(product);
+    loadRelatedProducts(product);
 
   } catch (error) {
     console.error("ZYNEX product details error:", error);
@@ -59,128 +198,244 @@ async function loadProductDetails() {
 function displayProduct(product) {
   detailsContent.innerHTML = "";
 
-  const hero = document.createElement("section");
-  hero.className = "details-hero";
+  const hero = createEl("section", "details-hero details-reveal");
 
-  const imageBox = document.createElement("div");
-  imageBox.className = "details-image-box";
+  const imageBox = createEl("div", "details-image-box");
 
   if (product.image_url) {
     const image = document.createElement("img");
     image.className = "details-image";
     image.src = product.image_url;
-    image.alt = product.name;
+    image.alt = product.name || "ZYNEX Product";
     image.loading = "eager";
     imageBox.appendChild(image);
   } else {
-    const placeholder = document.createElement("div");
-    placeholder.className = "details-image";
-    placeholder.textContent = "ZYNEX SOFTWARE";
-    placeholder.style.display = "grid";
-    placeholder.style.placeItems = "center";
-    placeholder.style.color = "#00c8ff";
-    imageBox.appendChild(placeholder);
+    imageBox.appendChild(
+      createEl("div", "details-image-placeholder", "ZYNEX SOFTWARE")
+    );
   }
 
-  const info = document.createElement("div");
-  info.className = "details-info";
+  const info = createEl("div", "details-info");
 
-  const category = document.createElement("p");
-  category.className = "details-category";
-  category.textContent = product.category || "ZYNEX SOFTWARE";
+  info.appendChild(
+    createEl("p", "details-category", product.category || "ZYNEX SOFTWARE")
+  );
+  info.appendChild(createEl("h1", "details-title", product.name || "Product"));
+  info.appendChild(
+    createEl(
+      "p",
+      "details-description",
+      product.description || "Explore this ZYNEX software solution."
+    )
+  );
+  info.appendChild(
+    createEl("p", "details-price", product.price_text || "Contact for pricing")
+  );
 
-  const title = document.createElement("h1");
-  title.className = "details-title";
-  title.textContent = product.name;
+  const actions = createEl("div", "details-actions");
 
-  const description = document.createElement("p");
-  description.className = "details-description";
-  description.textContent = product.description || "Explore this ZYNEX software solution.";
-
-  const price = document.createElement("p");
-  price.className = "details-price";
-  price.textContent = product.price_text || "Contact for pricing";
-
-  const demoButton = document.createElement("a");
-  demoButton.className = "details-demo-btn";
+  const demoButton = createEl("a", "details-demo-btn", "Request a Demo");
   demoButton.href = "index.html#contact";
-  demoButton.textContent = "Request a Demo";
 
-  info.append(category, title, description, price, demoButton);
+  const backButton = createEl("a", "details-ghost-btn", "← All Products");
+  backButton.href = "details.html";
+
+  actions.append(demoButton, backButton);
+  info.appendChild(actions);
+
   hero.append(imageBox, info);
   detailsContent.appendChild(hero);
 
-  // PRODUCT FEATURES
-
-  const featuresSection = document.createElement("section");
-  featuresSection.className = "details-features";
-
-  const heading = document.createElement("h2");
-  heading.textContent = "Product Features";
-
-  const featureGrid = document.createElement("div");
-  featureGrid.className = "details-feature-grid";
-
-  let features = product.features;
-
-  if (typeof features === "string") {
-    try {
-      features = JSON.parse(features);
-    } catch {
-      features = [];
-    }
-  }
-
-  if (!Array.isArray(features)) {
-    features = [];
-  }
+  // FEATURES
+  const features = parseFeatures(product.features);
 
   if (features.length === 0) {
-    const empty = document.createElement("p");
-    empty.textContent = "Product features will be announced soon.";
-    featureGrid.appendChild(empty);
+    detailsContent.appendChild(buildFeatureFallback(product));
   } else {
+    const featuresSection = createEl("section", "details-features details-reveal");
+    featuresSection.appendChild(createEl("h2", null, "Product Features"));
+    featuresSection.appendChild(
+      createEl(
+        "p",
+        "details-section-note",
+        "Everything included with this ZYNEX solution."
+      )
+    );
+
+    const featureGrid = createEl("div", "details-feature-grid");
+
     features.forEach(feature => {
-      const item = document.createElement("div");
-      item.className = "details-feature";
-
-      if (typeof feature === "string") {
-        item.textContent = feature;
-      } else if (feature && typeof feature === "object") {
-        item.textContent = feature.name || feature.title || "Feature";
-      } else {
-        item.textContent = String(feature);
-      }
-
-      featureGrid.appendChild(item);
+      featureGrid.appendChild(createEl("div", "details-feature", feature));
     });
+
+    featuresSection.appendChild(featureGrid);
+    detailsContent.appendChild(featuresSection);
   }
 
-  featuresSection.append(heading, featureGrid);
-  detailsContent.appendChild(featuresSection);
+  // RELATED CONTAINER
+  const related = createEl("section", "details-related");
+  related.id = "relatedProducts";
+  detailsContent.appendChild(related);
 
-  document.title = `${product.name} | ZYNEX`;
+  document.title = `${product.name || "Product"} | ZYNEX`;
+  setBreadcrumb(product.name || "Product");
+
+  observeReveals(detailsContent);
 }
 
 // ==========================================
-// ERROR MESSAGE
+// FEATURE FALLBACK (when no features are set)
+// ==========================================
+
+function buildFeatureFallback(product) {
+  const section = createEl("section", "details-features details-reveal");
+
+  section.appendChild(createEl("h2", null, "Built for real operations"));
+  section.appendChild(
+    createEl(
+      "p",
+      "details-section-note",
+      "A closer look at what this ZYNEX solution is designed to do."
+    )
+  );
+
+  const grid = createEl("div", "details-feature-grid");
+
+  const points = [
+    "Clean, modern interface designed for daily use",
+    "Secure data handling and role-based access",
+    "Fast, responsive experience on desktop and mobile",
+    "Direct support and onboarding from the ZYNEX team"
+  ];
+
+  points.forEach(point => {
+    grid.appendChild(createEl("div", "details-feature", point));
+  });
+
+  section.appendChild(grid);
+
+  const cta = createEl("div", "details-cta");
+  cta.appendChild(
+    createEl(
+      "p",
+      null,
+      "Want a walkthrough of " + (product.name || "this product") + "?"
+    )
+  );
+
+  const link = createEl("a", "details-demo-btn", "Request a Demo");
+  link.href = "index.html#contact";
+  cta.appendChild(link);
+
+  section.appendChild(cta);
+  return section;
+}
+
+// ==========================================
+// RELATED PRODUCTS
+// ==========================================
+
+async function loadRelatedProducts(current) {
+  const container = document.getElementById("relatedProducts");
+  if (!container || !supabaseClient) return;
+
+  try {
+    const { data: products, error } = await supabaseClient
+      .from("products")
+      .select("id, name, slug, category, description, price_text, image_url")
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .limit(7);
+
+    if (error) throw error;
+
+    const others = (products || [])
+      .filter(item => item.slug && item.slug !== current.slug)
+      .slice(0, 3);
+
+    if (others.length === 0) return;
+
+    const head = createEl("div", "details-related-head");
+    head.appendChild(createEl("h2", null, "More from ZYNEX"));
+
+    const allLink = createEl("a", null, "View all products →");
+    allLink.href = "details.html";
+    head.appendChild(allLink);
+
+    const grid = createEl("div", "details-catalog-grid");
+
+    others.forEach(product => {
+      grid.appendChild(buildProductCard(product));
+    });
+
+    container.append(head, grid);
+    observeReveals(container);
+  } catch (error) {
+    console.error("ZYNEX related products error:", error);
+  }
+}
+
+// ==========================================
+// PRODUCT CARD
+// ==========================================
+
+function buildProductCard(product) {
+  const card = createEl("article", "details-catalog-card details-reveal");
+
+  if (product.image_url) {
+    const img = document.createElement("img");
+    img.src = product.image_url;
+    img.alt = product.name || "ZYNEX Product";
+    img.loading = "lazy";
+    card.appendChild(img);
+  }
+
+  card.appendChild(
+    createEl("p", "details-category", product.category || "ZYNEX SOFTWARE")
+  );
+  card.appendChild(createEl("h3", null, product.name || "Unnamed Product"));
+  card.appendChild(
+    createEl(
+      "p",
+      "details-description",
+      product.description || "Discover this ZYNEX software product."
+    )
+  );
+
+  if (product.price_text) {
+    card.appendChild(createEl("p", "details-price", product.price_text));
+  }
+
+  const link = createEl(
+    "a",
+    "details-demo-btn",
+    product.slug ? "View Details" : "Request a Demo"
+  );
+  link.href = product.slug
+    ? "details.html?slug=" + encodeURIComponent(product.slug)
+    : "index.html#contact";
+
+  card.appendChild(link);
+  return card;
+}
+
+// ==========================================
+// ERROR / EMPTY
 // ==========================================
 
 function showError(message) {
   detailsContent.innerHTML = "";
+  setBreadcrumb(null);
 
-  const error = document.createElement("div");
-  error.className = "details-error";
+  const error = createEl("div", "details-error");
 
-  const text = document.createElement("p");
-  text.textContent = message;
+  const icon = createEl("div", "details-empty-icon", "!");
+  const text = createEl("p", null, message);
 
-  const back = document.createElement("a");
-  back.className = "details-demo-btn";
-  back.href = "index.html#products";
-  back.textContent = "Browse All Products";
+  const back = createEl("a", "details-demo-btn", "Browse All Products");
+  back.href = "details.html";
 
-  error.append(text, back);
+  error.append(icon, text, back);
   detailsContent.appendChild(error);
 }
 
@@ -190,32 +445,29 @@ function showError(message) {
 
 async function showProductCatalog() {
   detailsContent.innerHTML = "";
+  setBreadcrumb(null);
 
-  const heading = document.createElement("div");
-  heading.className = "details-catalog-heading";
+  const heading = createEl("div", "details-catalog-heading details-reveal");
 
-  const eyebrow = document.createElement("p");
-  eyebrow.className = "details-category";
-  eyebrow.textContent = "ZYNEX SOFTWARE";
+  heading.appendChild(createEl("p", "details-category", "ZYNEX SOFTWARE"));
+  heading.appendChild(createEl("h1", "details-title", "Our Products"));
+  heading.appendChild(
+    createEl(
+      "p",
+      "details-description",
+      "Explore the software products developed under the ZYNEX brand."
+    )
+  );
 
-  const title = document.createElement("h1");
-  title.className = "details-title";
-  title.textContent = "Our Products";
-
-  const intro = document.createElement("p");
-  intro.className = "details-description";
-  intro.textContent =
-    "Explore the software products developed under the ZYNEX brand.";
-
-  heading.append(eyebrow, title, intro);
   detailsContent.appendChild(heading);
 
-  const grid = document.createElement("div");
-  grid.className = "details-catalog-grid";
+  const grid = createEl("div", "details-catalog-grid");
   detailsContent.appendChild(grid);
 
   if (!supabaseClient) {
-    grid.innerHTML = "<p>Products are currently unavailable.</p>";
+    grid.appendChild(
+      createEl("p", "details-section-note", "Products are currently unavailable.")
+    );
     return;
   }
 
@@ -229,57 +481,30 @@ async function showProductCatalog() {
     if (error) throw error;
 
     if (!products || products.length === 0) {
-      grid.innerHTML = "<p>New products are coming soon.</p>";
+      const empty = createEl("div", "details-empty");
+      empty.appendChild(createEl("div", "details-empty-icon", "✦"));
+      empty.appendChild(
+        createEl("p", null, "New products are coming soon. Check back shortly.")
+      );
+      detailsContent.appendChild(empty);
       return;
     }
 
     products.forEach(product => {
-      const card = document.createElement("article");
-      card.className = "details-catalog-card";
-
-      if (product.image_url) {
-        const img = document.createElement("img");
-        img.src = product.image_url;
-        img.alt = product.name || "ZYNEX Product";
-        img.loading = "lazy";
-        card.appendChild(img);
-      }
-
-      const category = document.createElement("p");
-      category.className = "details-category";
-      category.textContent = product.category || "ZYNEX SOFTWARE";
-
-      const name = document.createElement("h3");
-      name.textContent = product.name || "Unnamed Product";
-
-      const desc = document.createElement("p");
-      desc.className = "details-description";
-      desc.textContent =
-        product.description || "Discover this ZYNEX software product.";
-
-      card.append(category, name, desc);
-
-      if (product.price_text) {
-        const price = document.createElement("p");
-        price.className = "details-price";
-        price.textContent = product.price_text;
-        card.appendChild(price);
-      }
-
-      const link = document.createElement("a");
-      link.className = "details-demo-btn";
-      link.href = product.slug
-        ? "details.html?slug=" + encodeURIComponent(product.slug)
-        : "index.html#contact";
-      link.textContent = product.slug ? "View Details" : "Request a Demo";
-
-      card.appendChild(link);
-      grid.appendChild(card);
+      grid.appendChild(buildProductCard(product));
     });
+
+    observeReveals(detailsContent);
 
   } catch (error) {
     console.error("ZYNEX catalog error:", error);
-    grid.innerHTML = "<p>Products could not be loaded. Please try again later.</p>";
+    grid.appendChild(
+      createEl(
+        "p",
+        "details-section-note",
+        "Products could not be loaded. Please try again later."
+      )
+    );
   }
 }
 
@@ -287,6 +512,7 @@ async function showProductCatalog() {
 // START
 // ==========================================
 
+initializeChrome();
 loadProductDetails();
 
 console.log("ZYNEX Product Details System initialized.");
