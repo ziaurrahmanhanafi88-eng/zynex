@@ -1,41 +1,67 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#070b14">
-  <meta name="description" content="ZYNEX Software develops intelligent business and healthcare software solutions.">
+  <meta name="theme-color" content="#050914">
+  <meta name="description" content="ZYNEX Software builds intelligent business and healthcare software solutions — hospital management, business systems and digital platforms.">
+  <meta name="keywords" content="ZYNEX, software company, hospital management system, business software, healthcare technology, digital platform">
+  <meta name="author" content="ZYNEX Software">
+  <meta name="robots" content="index, follow">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ZYNEX — Intelligent Software Solutions">
+  <meta property="og:description" content="Technology that moves business forward. Intelligent software for healthcare and business.">
+  <meta property="og:url" content="https://ziaurrahmanhanafi88-eng.github.io/zynex/">
+  <meta property="og:site_name" content="ZYNEX Software">
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ZYNEX — Intelligent Software Solutions">
+  <meta name="twitter:description" content="Technology that moves business forward.">
+
   <title>ZYNEX — Intelligent Software Solutions</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="premium.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
 
-<header class="header">
+<a class="skip-link" href="#home">Skip to content</a>
+
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+<header class="header has-toggle" id="siteHeader">
   <a class="logo" href="#home" aria-label="ZYNEX Home">
     <span class="logo-symbol">Z</span>
     <span class="logo-name">ZYNEX<span class="logo-dot">.</span></span>
   </a>
 
-  <nav aria-label="Main navigation">
+  <nav aria-label="Main navigation" id="mainNav">
     <a href="#home">Home</a>
     <a href="#products">Products</a>
     <a href="#solutions">Solutions</a>
+    <a href="#demo">Platform</a>
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
   </nav>
 
   <a class="nav-btn" href="#contact">Let's Talk <span>↗</span></a>
+
+  <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
+    <span></span><span></span><span></span>
+  </button>
 </header>
 
 <main>
 
+<!-- ============ HERO ============ -->
 <section class="hero" id="home">
   <div class="hero-content">
     <div class="eyebrow">
@@ -95,10 +121,33 @@
   <div class="hero-bottom">
     <span>SCROLL TO EXPLORE</span>
     <span class="scroll-line"></span>
-    <span>01 / 04</span>
+    <span>01 / 05</span>
   </div>
 </section>
 
+<!-- ============ TRUST / STATS ============ -->
+<section class="section trust-section" id="trust">
+  <div class="trust-grid">
+    <div class="trust-item">
+      <strong class="trust-number" data-count="3">0</strong>
+      <span>Core Products</span>
+    </div>
+    <div class="trust-item">
+      <strong class="trust-number" data-count="2">0</strong>
+      <span>Industries Served</span>
+    </div>
+    <div class="trust-item">
+      <strong class="trust-number" data-count="100" data-suffix="%">0</strong>
+      <span>Purpose-Built</span>
+    </div>
+    <div class="trust-item">
+      <strong class="trust-number" data-count="24" data-suffix="/7">0</strong>
+      <span>Digital Access</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRODUCTS ============ -->
 <section class="section products-section" id="products">
   <div class="section-topline">
     <span>01 — OUR ECOSYSTEM</span>
@@ -148,6 +197,7 @@
   </div>
 </section>
 
+<!-- ============ SOLUTIONS ============ -->
 <section class="section solutions-section" id="solutions">
   <div class="section-topline">
     <span>02 — WHAT WE DO</span>
@@ -167,7 +217,7 @@
   <div class="solutions-grid">
     <article class="solution-card">
       <span class="solution-number">01</span>
-      <div class="solution-icon">◈</div>
+      <div class="solution-icon">▨</div>
       <h3>Business Software</h3>
       <p>Tools for managing business activities, records and financial information.</p>
       <span class="solution-arrow">↗</span>
@@ -191,9 +241,217 @@
   </div>
 </section>
 
-<!-- ABOUT -->
-<section class="about section" id="about">
+<!-- ============ PROCESS ============ -->
+<section class="section process-section" id="process">
+  <div class="section-topline">
+    <span>03 — HOW WE WORK</span>
+    <span>OUR PROCESS</span>
+  </div>
 
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">FROM IDEA TO IMPACT</p>
+      <h2>A clear path from<br><span>concept to delivery.</span></h2>
+    </div>
+    <p class="heading-description">
+      Every ZYNEX product follows a disciplined process built around real operational needs.
+    </p>
+  </div>
+
+  <div class="process-grid">
+    <article class="process-step">
+      <span class="process-index">01</span>
+      <h3>Discover</h3>
+      <p>We study the workflow, the people and the problems that matter most.</p>
+    </article>
+    <article class="process-step">
+      <span class="process-index">02</span>
+      <h3>Design</h3>
+      <p>We shape a clear, usable system around the way the organization actually works.</p>
+    </article>
+    <article class="process-step">
+      <span class="process-index">03</span>
+      <h3>Build</h3>
+      <p>We develop reliable software with modern technology and careful engineering.</p>
+    </article>
+    <article class="process-step">
+      <span class="process-index">04</span>
+      <h3>Support</h3>
+      <p>We refine, maintain and improve the system as the organization grows.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ DEMO ============ -->
+<section class="section demo-section" id="demo">
+  <div class="section-topline">
+    <span>04 — LIVE PREVIEW</span>
+    <span>PLATFORM EXPERIENCE</span>
+  </div>
+
+  <div class="demo-heading">
+    <div>
+      <p class="eyebrow">SEE IT IN ACTION</p>
+      <h2>One platform.<br><span>Every screen.</span></h2>
+    </div>
+    <p class="heading-description">
+      A preview of the ZYNEX platform experience across desktop and mobile.
+    </p>
+  </div>
+
+  <div class="demo-showcase">
+    <div class="demo-toolbar">
+      <div class="demo-toolbar-brand">
+        <span class="demo-mini-logo">Z</span>
+        <div>
+          <strong>ZYNEX PLATFORM</strong>
+          <small>INTERACTIVE PREVIEW</small>
+        </div>
+      </div>
+
+      <div class="demo-mode-switch" role="group" aria-label="Preview device">
+        <button class="demo-mode active" data-demo-mode="desktop" aria-pressed="true">Desktop</button>
+        <button class="demo-mode" data-demo-mode="mobile" aria-pressed="false">Mobile</button>
+      </div>
+    </div>
+
+    <div class="demo-stage">
+      <div class="demo-orbit-glow"></div>
+
+      <!-- DESKTOP -->
+      <div class="demo-device" id="demoDevice">
+        <div class="demo-screen">
+          <div class="demo-app-header">
+            <div class="demo-app-brand"><span>Z</span> ZYNEX</div>
+            <div class="demo-app-user"><span class="demo-online-dot"></span>ADMIN · ONLINE</div>
+          </div>
+
+          <div class="demo-app-body">
+            <aside class="demo-sidebar">
+              <span class="demo-side-title">MAIN MENU</span>
+              <div class="demo-side-item selected">Dashboard</div>
+              <div class="demo-side-item">Patients</div>
+              <div class="demo-side-item">Billing</div>
+              <div class="demo-side-item">Inventory</div>
+              <div class="demo-side-item">Reports</div>
+              <div class="demo-side-item">Settings</div>
+            </aside>
+
+            <div class="demo-dashboard">
+              <div class="demo-welcome">
+                <div>
+                  <small>WELCOME BACK</small>
+                  <h3>Operations Overview</h3>
+                  <p>Everything is running smoothly today.</p>
+                </div>
+                <span class="demo-date">TODAY</span>
+              </div>
+
+              <div class="demo-stats">
+                <div class="demo-stat">
+                  <span>Active Records</span>
+                  <strong>1,248</strong>
+                  <small>+12% this month</small>
+                </div>
+                <div class="demo-stat">
+                  <span>Transactions</span>
+                  <strong>386</strong>
+                  <small>+8% this week</small>
+                </div>
+                <div class="demo-stat">
+                  <span>Efficiency</span>
+                  <strong>94%</strong>
+                  <small>+3% improvement</small>
+                </div>
+              </div>
+
+              <div class="demo-chart-card">
+                <div class="demo-chart-heading">
+                  <strong>Activity Overview</strong>
+                  <span>LAST 7 DAYS</span>
+                </div>
+                <div class="demo-chart">
+                  <div style="height:45%"></div>
+                  <div style="height:70%"></div>
+                  <div style="height:55%"></div>
+                  <div style="height:88%"></div>
+                  <div style="height:62%"></div>
+                  <div style="height:78%"></div>
+                  <div style="height:96%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOBILE -->
+      <div class="demo-device mobile-device" id="demoMobileDevice" hidden>
+        <div class="demo-screen">
+          <div class="demo-app-header">
+            <div class="demo-app-brand"><span>Z</span> ZYNEX</div>
+            <div class="demo-app-user"><span class="demo-online-dot"></span>ONLINE</div>
+          </div>
+
+          <div class="demo-app-body">
+            <div class="demo-dashboard">
+              <div class="demo-welcome">
+                <div>
+                  <small>WELCOME BACK</small>
+                  <h3>Overview</h3>
+                  <p>All systems active.</p>
+                </div>
+                <span class="demo-date">TODAY</span>
+              </div>
+
+              <div class="demo-stats">
+                <div class="demo-stat">
+                  <span>Active Records</span>
+                  <strong>1,248</strong>
+                  <small>+12% this month</small>
+                </div>
+                <div class="demo-stat">
+                  <span>Transactions</span>
+                  <strong>386</strong>
+                  <small>+8% this week</small>
+                </div>
+                <div class="demo-stat">
+                  <span>Efficiency</span>
+                  <strong>94%</strong>
+                  <small>+3% improvement</small>
+                </div>
+              </div>
+
+              <div class="demo-chart-card">
+                <div class="demo-chart-heading">
+                  <strong>Activity</strong>
+                  <span>7 DAYS</span>
+                </div>
+                <div class="demo-chart">
+                  <div style="height:45%"></div>
+                  <div style="height:70%"></div>
+                  <div style="height:55%"></div>
+                  <div style="height:88%"></div>
+                  <div style="height:62%"></div>
+                  <div style="height:78%"></div>
+                  <div style="height:96%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-caption">
+      <span>ZYNEX PLATFORM · INTERACTIVE PREVIEW</span>
+      <span>DESIGNED FOR DESKTOP &amp; MOBILE</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="about section" id="about">
   <div class="about-visual">
     <div class="about-orbit"></div>
     <div class="about-mark">
@@ -204,7 +462,7 @@
   </div>
 
   <div class="about-content">
-    <p class="eyebrow">03 — ABOUT ZYNEX</p>
+    <p class="eyebrow">05 — ABOUT ZYNEX</p>
 
     <h2>We turn ideas into <span>useful technology.</span></h2>
 
@@ -219,6 +477,21 @@
       everyday work more manageable.
     </p>
 
+    <div class="about-values">
+      <div class="about-value">
+        <strong>Clarity</strong>
+        <span>Software that is easy to understand and use.</span>
+      </div>
+      <div class="about-value">
+        <strong>Reliability</strong>
+        <span>Systems built to work consistently, every day.</span>
+      </div>
+      <div class="about-value">
+        <strong>Purpose</strong>
+        <span>Every feature exists to solve a real problem.</span>
+      </div>
+    </div>
+
     <!-- WHATSAPP CONTACT NUMBERS -->
     <div id="aboutContactNumbers"
          class="about-contact-numbers"
@@ -227,12 +500,12 @@
 
     <a class="primary-btn" href="#contact">Work With Us ↗</a>
   </div>
-
 </section>
 
+<!-- ============ CONTACT ============ -->
 <section class="contact section" id="contact">
   <div class="section-topline">
-    <span>04 — GET IN TOUCH</span>
+    <span>06 — GET IN TOUCH</span>
     <span>START A CONVERSATION</span>
   </div>
 
